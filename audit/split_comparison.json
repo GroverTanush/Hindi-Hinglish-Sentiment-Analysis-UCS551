@@ -1,0 +1,257 @@
+{
+  "combined_test.csv": {
+    "old_rows": 1300,
+    "new_rows": 1300,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Negative": 490,
+      "Positive": 441,
+      "Neutral": 369
+    },
+    "new_labels": {
+      "Negative": 490,
+      "Positive": 441,
+      "Neutral": 369
+    }
+  },
+  "combined_train.csv": {
+    "old_rows": 6065,
+    "new_rows": 6065,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Negative": 2286,
+      "Positive": 2055,
+      "Neutral": 1724
+    },
+    "new_labels": {
+      "Negative": 2286,
+      "Positive": 2055,
+      "Neutral": 1724
+    }
+  },
+  "combined_val.csv": {
+    "old_rows": 1300,
+    "new_rows": 1300,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Negative": 490,
+      "Positive": 441,
+      "Neutral": 369
+    },
+    "new_labels": {
+      "Negative": 490,
+      "Positive": 441,
+      "Neutral": 369
+    }
+  },
+  "iam_tsr_test.csv": {
+    "old_rows": 450,
+    "new_rows": 450,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Neutral": 150,
+      "Positive": 150,
+      "Negative": 150
+    },
+    "new_labels": {
+      "Neutral": 150,
+      "Positive": 150,
+      "Negative": 150
+    }
+  },
+  "iam_tsr_train.csv": {
+    "old_rows": 2099,
+    "new_rows": 2099,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Neutral": 700,
+      "Negative": 700,
+      "Positive": 699
+    },
+    "new_labels": {
+      "Neutral": 700,
+      "Negative": 700,
+      "Positive": 699
+    }
+  },
+  "iam_tsr_val.csv": {
+    "old_rows": 450,
+    "new_rows": 450,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Neutral": 150,
+      "Negative": 150,
+      "Positive": 150
+    },
+    "new_labels": {
+      "Neutral": 150,
+      "Negative": 150,
+      "Positive": 150
+    }
+  },
+  "sentihin_test.csv": {
+    "old_rows": 375,
+    "new_rows": 375,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Positive": 144,
+      "Negative": 127,
+      "Neutral": 104
+    },
+    "new_labels": {
+      "Positive": 144,
+      "Negative": 127,
+      "Neutral": 104
+    }
+  },
+  "sentihin_train.csv": {
+    "old_rows": 1747,
+    "new_rows": 1747,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Positive": 668,
+      "Negative": 592,
+      "Neutral": 487
+    },
+    "new_labels": {
+      "Positive": 668,
+      "Negative": 592,
+      "Neutral": 487
+    }
+  },
+  "sentihin_val.csv": {
+    "old_rows": 374,
+    "new_rows": 374,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Positive": 143,
+      "Negative": 127,
+      "Neutral": 104
+    },
+    "new_labels": {
+      "Positive": 143,
+      "Negative": 127,
+      "Neutral": 104
+    }
+  },
+  "youtube_group_test.csv": {
+    "old_rows": 306,
+    "new_rows": 306,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Positive": 129,
+      "Neutral": 124,
+      "Negative": 53
+    },
+    "new_labels": {
+      "Positive": 129,
+      "Neutral": 124,
+      "Negative": 53
+    }
+  },
+  "youtube_group_train.csv": {
+    "old_rows": 2626,
+    "new_rows": 2626,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Negative": 1308,
+      "Positive": 723,
+      "Neutral": 595
+    },
+    "new_labels": {
+      "Negative": 1308,
+      "Positive": 723,
+      "Neutral": 595
+    }
+  },
+  "youtube_group_val.csv": {
+    "old_rows": 238,
+    "new_rows": 238,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Positive": 131,
+      "Negative": 59,
+      "Neutral": 48
+    },
+    "new_labels": {
+      "Positive": 131,
+      "Negative": 59,
+      "Neutral": 48
+    }
+  },
+  "youtube_test.csv": {
+    "old_rows": 476,
+    "new_rows": 476,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Negative": 213,
+      "Positive": 148,
+      "Neutral": 115
+    },
+    "new_labels": {
+      "Negative": 213,
+      "Positive": 148,
+      "Neutral": 115
+    }
+  },
+  "youtube_train.csv": {
+    "old_rows": 2219,
+    "new_rows": 2219,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Negative": 994,
+      "Positive": 688,
+      "Neutral": 537
+    },
+    "new_labels": {
+      "Negative": 994,
+      "Positive": 688,
+      "Neutral": 537
+    }
+  },
+  "youtube_val.csv": {
+    "old_rows": 475,
+    "new_rows": 475,
+    "added": 0,
+    "removed": 0,
+    "exact_membership_match": true,
+    "old_labels": {
+      "Negative": 213,
+      "Positive": 147,
+      "Neutral": 115
+    },
+    "new_labels": {
+      "Negative": 213,
+      "Positive": 147,
+      "Neutral": 115
+    }
+  }
+}

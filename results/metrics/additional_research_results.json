@@ -9,50 +9,50 @@
   },
   "combined_scratch_dnn": {
     "model": "Combined Scratch DNN",
-    "accuracy": 0.6754,
-    "precision_macro": 0.6733,
-    "recall_macro": 0.6721,
-    "macro_f1": 0.6722,
-    "precision_weighted": 0.6789,
-    "recall_weighted": 0.6754,
-    "weighted_f1": 0.6767,
-    "roc_auc_ovr": 0.8554,
-    "training_time_sec": 2.1807,
-    "inference_time_sec": 0.0,
+    "accuracy": 0.6723,
+    "precision_macro": 0.6714,
+    "recall_macro": 0.665,
+    "macro_f1": 0.667,
+    "precision_weighted": 0.6742,
+    "recall_weighted": 0.6723,
+    "weighted_f1": 0.672,
+    "roc_auc_ovr": 0.8598,
+    "training_time_sec": 3.1457,
+    "inference_time_sec": 0.005413,
     "confusion_matrix": [
       [
-        337,
-        97,
+        356,
+        78,
         56
       ],
       [
-        92,
-        230,
-        47
+        112,
+        212,
+        45
       ],
       [
-        61,
-        69,
-        311
+        77,
+        58,
+        306
       ]
     ],
     "per_class": {
       "Negative": {
-        "precision": 0.6878,
-        "recall": 0.6878,
-        "f1": 0.6878,
+        "precision": 0.6532,
+        "recall": 0.7265,
+        "f1": 0.6879,
         "support": 490
       },
       "Neutral": {
-        "precision": 0.5808,
-        "recall": 0.6233,
-        "f1": 0.6013,
+        "precision": 0.6092,
+        "recall": 0.5745,
+        "f1": 0.5914,
         "support": 369
       },
       "Positive": {
-        "precision": 0.7512,
-        "recall": 0.7052,
-        "f1": 0.7275,
+        "precision": 0.7518,
+        "recall": 0.6939,
+        "f1": 0.7217,
         "support": 441
       }
     }
@@ -61,47 +61,31 @@
     "mlap_sentihin_2500": {
       "n": 375,
       "lr_acc": 0.9227,
-      "lr_macro_f1": 0.9211,
-      "dnn_acc": 0.9173,
-      "dnn_macro_f1": 0.9164
+      "lr_macro_f1": 0.9214,
+      "dnn_acc": 0.896,
+      "dnn_macro_f1": 0.8958
     },
     "shae2977_hinglish_youtube": {
       "n": 475,
-      "lr_acc": 0.6611,
-      "lr_macro_f1": 0.6422,
-      "dnn_acc": 0.6337,
-      "dnn_macro_f1": 0.6096
+      "lr_acc": 0.6632,
+      "lr_macro_f1": 0.6448,
+      "dnn_acc": 0.6421,
+      "dnn_macro_f1": 0.6119
     },
     "iam_tsr_hindi_sentiments": {
       "n": 450,
-      "lr_acc": 0.5333,
-      "lr_macro_f1": 0.5339,
+      "lr_acc": 0.5644,
+      "lr_macro_f1": 0.5643,
       "dnn_acc": 0.5178,
-      "dnn_macro_f1": 0.5184
+      "dnn_macro_f1": 0.519
     }
   },
+  "sentimix_experiment_status": "executed",
   "paired_english_vs_hindi": {
-    "dataset": "iam-tsr/hindi-sentiments (3,000 paired sample)",
+    "dataset": "iam-tsr/hindi-sentiments (2,999 paired clean sample)",
     "english_acc": 0.5889,
     "english_macro_f1": 0.5886,
-    "hindi_acc": 0.5311,
-    "hindi_macro_f1": 0.5316
-  },
-  "preprocessing_ablation": [
-    {
-      "preprocessing_variant": "Default (keep negations + emojis)",
-      "test_acc": 0.6933,
-      "test_macro_f1": 0.6776
-    },
-    {
-      "preprocessing_variant": "Remove stopwords (keep negations + emojis)",
-      "test_acc": 0.6807,
-      "test_macro_f1": 0.6639
-    },
-    {
-      "preprocessing_variant": "Strip emojis (keep stopwords)",
-      "test_acc": 0.6744,
-      "test_macro_f1": 0.6569
-    }
-  ]
+    "hindi_acc": 0.5422,
+    "hindi_macro_f1": 0.5427
+  }
 }
