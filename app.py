@@ -1,8 +1,9 @@
 """Interactive Streamlit Demo for Hindi–Hinglish Sentiment Analysis (UCS551).
 
-Loads REAL trained models saved by main.py:
-- Traditional ML models (Logistic Regression, SVM, Naive Bayes, Random Forest)
-- Pure-NumPy Scratch Deep Neural Networks (YouTube-only & Combined Hindi+Hinglish)
+Loads REAL trained artifacts saved by main.py:
+- Complete leakage-safe Scikit-learn Pipelines (accept cleaned text directly;
+  zero independent vectorizer fitting or refitting at inference time).
+- Pure-NumPy Scratch Deep Neural Networks (YouTube-only & Combined Hindi+Hinglish).
 
 Supports both Romanized Hinglish and Devanagari Hindi input with zero hardcoded outputs.
 """
@@ -43,38 +44,36 @@ EXAMPLES = [
 @st.cache_resource
 def load_artifacts():
     artifacts = {}
-    if (MODELS_DIR / "yt_tfidf_vectorizer.joblib").exists():
+    # Complete leakage-safe raw-text ML Pipelines (preferred)
+    for key, label in (
+        ("yt_pipeline_logistic_regression.joblib", "YouTube — Logistic Regression (Pipeline)"),
+        ("yt_pipeline_svm.joblib", "YouTube — SVM Calibrated (Pipeline)"),
+        ("yt_pipeline_naive_bayes.joblib", "YouTube — Naive Bayes (Pipeline)"),
+        ("yt_pipeline_complement_nb.joblib", "YouTube — Complement NB (Pipeline)"),
+        ("yt_pipeline_random_forest.joblib", "YouTube — Random Forest (Pipeline)"),
+        ("combined_pipeline_logistic_regression.joblib", "Combined (HI+Hinglish) — Logistic Regression (Pipeline)"),
+        ("combined_pipeline_svm.joblib", "Combined (HI+Hinglish) — SVM Calibrated (Pipeline)"),
+    ):
+        p = MODELS_DIR / key
+        if p.exists():
+            artifacts[label] = ("pipeline", joblib.load(p))
+
+    # Pure-NumPy Scratch DNNs + fitted TF-IDF & SVD+Scaler transform bundles
+    if (MODELS_DIR / "yt_best_dnn.npz").exists() and (MODELS_DIR / "yt_tfidf_vectorizer.joblib").exists():
         artifacts["yt_vec"] = joblib.load(MODELS_DIR / "yt_tfidf_vectorizer.joblib")
         artifacts["yt_svd"] = joblib.load(MODELS_DIR / "yt_svd_scaler_250.joblib")
-        for key, label in (
-            ("yt_ml_logistic_regression.joblib", "YouTube — Logistic Regression"),
-            ("yt_ml_svm.joblib", "YouTube — SVM (Calibrated)"),
-            ("yt_ml_naive_bayes.joblib", "YouTube — Naive Bayes"),
-            ("yt_ml_random_forest.joblib", "YouTube — Random Forest"),
-        ):
-            p = MODELS_DIR / key
-            if p.exists():
-                artifacts[label] = ("yt_sparse", joblib.load(p))
-        if (MODELS_DIR / "yt_best_dnn.npz").exists():
-            artifacts["YouTube — Scratch NumPy DNN (Best)"] = ("yt_dnn", ScratchDNN.load(MODELS_DIR / "yt_best_dnn"))
+        artifacts["YouTube — Scratch NumPy DNN (Best Val)"] = ("yt_dnn", ScratchDNN.load(MODELS_DIR / "yt_best_dnn"))
 
-    if (MODELS_DIR / "combined_tfidf_vectorizer.joblib").exists():
+    if (MODELS_DIR / "combined_best_dnn.npz").exists() and (MODELS_DIR / "combined_tfidf_vectorizer.joblib").exists():
         artifacts["comb_vec"] = joblib.load(MODELS_DIR / "combined_tfidf_vectorizer.joblib")
         artifacts["comb_svd"] = joblib.load(MODELS_DIR / "combined_svd_scaler_250.joblib")
-        for key, label in (
-            ("combined_ml_logistic_regression.joblib", "Combined (HI+Hinglish) — Logistic Regression"),
-            ("combined_ml_svm.joblib", "Combined (HI+Hinglish) — SVM (Calibrated)"),
-        ):
-            p = MODELS_DIR / key
-            if p.exists():
-                artifacts[label] = ("comb_sparse", joblib.load(p))
-        if (MODELS_DIR / "combined_best_dnn.npz").exists():
-            artifacts["Combined (HI+Hinglish) — Scratch NumPy DNN"] = ("comb_dnn", ScratchDNN.load(MODELS_DIR / "combined_best_dnn"))
+        artifacts["Combined (HI+Hinglish) — Scratch NumPy DNN"] = ("comb_dnn", ScratchDNN.load(MODELS_DIR / "combined_best_dnn"))
+
     return artifacts
 
 
 st.title("💬 Hindi–Hinglish Sentiment Analysis")
-st.caption("UCS551 Mini Project — Traditional ML & Pure-NumPy Deep Neural Network from Scratch")
+st.caption("UCS551 Mini Project — Traditional ML Pipelines & Pure-NumPy Deep Neural Network from Scratch")
 
 artifacts = load_artifacts()
 model_choices = [k for k in artifacts.keys() if not k.endswith(("_vec", "_svd"))]
@@ -105,18 +104,17 @@ if st.button("Analyze Sentiment", type="primary"):
         cleaned = clean_text(user_text, remove_stopwords=False, keep_emojis=True)
         mode, model = artifacts[selected_model]
 
-        if mode == "yt_sparse":
-            X = artifacts["yt_vec"].transform([cleaned])
+        if mode == "pipeline":
+            probs = model.predict_proba([cleaned])[0]
         elif mode == "yt_dnn":
             svd, scaler = artifacts["yt_svd"]
             X = scaler.transform(svd.transform(artifacts["yt_vec"].transform([cleaned])))
-        elif mode == "comb_sparse":
-            X = artifacts["comb_vec"].transform([cleaned])
+            probs = model.predict_proba(X)[0]
         else:
             svd, scaler = artifacts["comb_svd"]
             X = scaler.transform(svd.transform(artifacts["comb_vec"].transform([cleaned])))
+            probs = model.predict_proba(X)[0]
 
-        probs = model.predict_proba(X)[0]
         pred_idx = int(np.argmax(probs))
         pred_label = CLASS_NAMES[pred_idx]
 
@@ -124,7 +122,7 @@ if st.button("Analyze Sentiment", type="primary"):
         st.subheader(f"{emoji_map[pred_label]} Predicted Sentiment: **{pred_label}** ({probs[pred_idx]*100:.1f}%)")
         st.write(f"**Detected Script:** `{script}` | **Cleaned Text:** `{cleaned}`")
 
-        if script == "Devanagari" and mode.startswith("yt_"):
+        if script == "Devanagari" and selected_model.startswith("YouTube"):
             st.info("Tip: YouTube-only models were trained on Roman-script Hinglish. Select a **Combined (HI+Hinglish)** model for Devanagari Hindi!")
 
         prob_dict = {cls: float(probs[i]) for i, cls in enumerate(CLASS_NAMES)}

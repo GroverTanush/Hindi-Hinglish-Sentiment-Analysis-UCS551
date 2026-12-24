@@ -393,3 +393,44 @@ def test_verify_downloads_cross_platform_and_traversal_guard(tmp_path: Path):
     for bad in ("../secret.txt", r"data\..\..\escape.txt", "/etc/passwd", r"C:\Windows\system32"):
         with pytest.raises(ValueError):
             resolve_safe_relative_path(tmp_path, bad)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 Leakage-Safety & Search-Space Tests
+# ---------------------------------------------------------------------------
+def test_text_pipeline_leakage_safe_and_raw_inference():
+    from src.traditional_models import train_and_tune_text_pipelines
+
+    texts = [
+        "bahut accha video hai mast",
+        "superb content loved it",
+        "bekar bakwas time waste",
+        "worst video hated it",
+        "normal video okay average",
+        "recipe mein jeera kab dale",
+        "awesome work bahut badhiya",
+        "terrible audio bakwas",
+        "information video hai",
+        "mast gana hai bhai",
+        "nahi accha laga bekar",
+        "theek thak normal",
+    ]
+    y = np.array([2, 2, 0, 0, 1, 1, 2, 0, 1, 2, 0, 1])
+    res = train_and_tune_text_pipelines(
+        texts, y, max_features=200, min_df=1, cv_folds=2, verbose=False, models_subset=["Naive Bayes", "Logistic Regression"]
+    )
+    pipe = res["Logistic Regression"]["estimator"]
+    # Complete Pipeline accepts raw text directly without external vectorizer fitting
+    preds = pipe.predict(["mast video", "bakwas content"])
+    probs = pipe.predict_proba(["mast video", "bakwas content"])
+    assert len(preds) == 2 and probs.shape == (2, 3)
+    assert np.allclose(probs.sum(axis=1), [1.0, 1.0])
+
+
+def test_random_search_space_includes_l2_and_dropout():
+    from src.hyperparameter_tuning import SEARCH_SPACE, sample_config
+
+    assert "l2_lambda" in SEARCH_SPACE and 3.0 in SEARCH_SPACE["l2_lambda"]
+    assert "dropout_rate" in SEARCH_SPACE and 0.3 in SEARCH_SPACE["dropout_rate"]
+    cfg = sample_config(np.random.default_rng(7))
+    assert "l2_lambda" in cfg and "dropout_rate" in cfg
