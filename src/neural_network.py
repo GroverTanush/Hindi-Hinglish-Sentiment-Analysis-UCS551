@@ -182,6 +182,7 @@ class ScratchDNN:
         self.weights: list[np.ndarray] = []
         self.biases: list[np.ndarray] = []
         self.history: dict[str, list[float]] = {
+            "train_objective_loss": [],
             "train_loss": [],
             "val_loss": [],
             "train_acc": [],
@@ -315,9 +316,23 @@ class ScratchDNN:
         cache: dict[str, Any],
         include_regularization: bool = True,
         sample_weights: np.ndarray | None = None,
+        reg_samples: int | None = None,
     ) -> tuple[list[np.ndarray], list[np.ndarray]]:
-        """Manually compute exact gradients dW and db for all layers."""
+        """Manually compute exact gradients dW and db for all layers.
+
+        Parameters
+        ----------
+        reg_samples : int | None
+            Denominator for L1/L2 regularization gradients. When training with
+            mini-batches, pass ``n_train`` so that the batch-size-weighted average
+            of mini-batch regularization gradients equals the full-batch
+            regularization gradient in ``compute_loss()``. Biases are not
+            regularized in either loss or gradients.
+        """
         m = y_onehot.shape[0]
+        reg_denominator = int(reg_samples) if reg_samples is not None else m
+        if reg_denominator < 1:
+            raise ValueError("reg_samples must be >= 1.")
         num_layers = len(self.weights)
         a_list = cache["A"]
         z_list = cache["Z"]
@@ -328,7 +343,7 @@ class ScratchDNN:
         d_biases: list[np.ndarray] = [np.empty_like(b) for b in self.biases]
 
         # Output layer gradient for Softmax + Categorical Cross-Entropy:
-        # dL/dZ_L = (P - Y) / m
+        # dL/dZ_L = (P - Y) / m (or normalized by sum(sample_weights))
         probs = a_list[-1]
         if sample_weights is not None:
             w_col = sample_weights.reshape(-1, 1)
@@ -343,7 +358,11 @@ class ScratchDNN:
             db = np.sum(dZ, axis=0, keepdims=True)
 
             if include_regularization:
-                dW = dW + self.l1_reg.gradient(self.weights[i], m) + self.l2_reg.gradient(self.weights[i], m)
+                dW = (
+                    dW
+                    + self.l1_reg.gradient(self.weights[i], reg_denominator)
+                    + self.l2_reg.gradient(self.weights[i], reg_denominator)
+                )
 
             d_weights[i] = dW
             d_biases[i] = db
@@ -415,6 +434,7 @@ class ScratchDNN:
         rng = np.random.default_rng(self.seed if seed is None else seed)
 
         self.history = {
+            "train_objective_loss": [],
             "train_loss": [],
             "val_loss": [],
             "train_acc": [],
@@ -437,20 +457,37 @@ class ScratchDNN:
                 sw_b = sample_w_tr[batch_idx] if sample_w_tr is not None else None
 
                 _, cache = self.forward(X_b, training=True, rng=rng)
-                dW, db = self.backward(y_b, cache, include_regularization=True, sample_weights=sw_b)
+                dW, db = self.backward(
+                    y_b,
+                    cache,
+                    include_regularization=True,
+                    sample_weights=sw_b,
+                    reg_samples=n_train,
+                )
                 opt.update(self.weights, self.biases, dW, db)
 
-            # Evaluate end-of-epoch metrics without dropout
+            # Evaluate end-of-epoch metrics without dropout:
+            # 1) Optimization objective (class-weighted CE + L1/L2 regularization)
+            # 2) Comparable train diagnostic CE (unweighted, no regularization)
+            # 3) Comparable val diagnostic CE (unweighted, no regularization)
             tr_probs, _ = self.forward(X_tr, training=False)
-            tr_loss = self.compute_loss(y_tr_oh, tr_probs, include_regularization=True, sample_weights=sample_w_tr)
+            tr_obj_loss = self.compute_loss(
+                y_tr_oh, tr_probs, include_regularization=True, sample_weights=sample_w_tr
+            )
+            tr_data_loss = self.compute_loss(
+                y_tr_oh, tr_probs, include_regularization=False, sample_weights=None
+            )
             tr_acc = float(np.mean(np.argmax(tr_probs, axis=1) == y_tr))
 
-            self.history["train_loss"].append(tr_loss)
+            self.history["train_objective_loss"].append(tr_obj_loss)
+            self.history["train_loss"].append(tr_data_loss)
             self.history["train_acc"].append(tr_acc)
 
             if has_val:
                 v_probs, _ = self.forward(X_v, training=False)
-                v_loss = self.compute_loss(y_v_oh, v_probs, include_regularization=False)
+                v_loss = self.compute_loss(
+                    y_v_oh, v_probs, include_regularization=False, sample_weights=None
+                )
                 v_acc = float(np.mean(np.argmax(v_probs, axis=1) == y_v))
                 self.history["val_loss"].append(v_loss)
                 self.history["val_acc"].append(v_acc)
@@ -470,9 +507,12 @@ class ScratchDNN:
 
             self.history["epoch_time"].append(time.perf_counter() - t_ep)
             if verbose and (epoch == 1 or epoch % log_every == 0 or epoch == epochs):
-                msg = f"  Epoch {epoch:3d}/{epochs} | tr_loss={tr_loss:.4f} tr_acc={tr_acc:.4f}"
+                msg = (
+                    f"  Epoch {epoch:3d}/{epochs} | obj_loss={tr_obj_loss:.4f} "
+                    f"tr_ce={tr_data_loss:.4f} tr_acc={tr_acc:.4f}"
+                )
                 if has_val:
-                    msg += f" | val_loss={self.history['val_loss'][-1]:.4f} val_acc={self.history['val_acc'][-1]:.4f}"
+                    msg += f" | val_ce={self.history['val_loss'][-1]:.4f} val_acc={self.history['val_acc'][-1]:.4f}"
                 print(msg)
 
         if early_stopping is not None and early_stopping.restore_best(self.weights, self.biases):

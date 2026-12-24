@@ -167,12 +167,12 @@ def plot_overfitting_curves(
     epochs = np.arange(1, len(history["train_loss"]) + 1)
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
 
-    axes[0].plot(epochs, history["train_loss"], label="Training Loss", color="#2980B9", linewidth=2.2)
+    axes[0].plot(epochs, history["train_loss"], label="Training CE Loss (unweighted, no reg)", color="#2980B9", linewidth=2.2)
     if history.get("val_loss"):
-        axes[0].plot(epochs, history["val_loss"], label="Validation Loss", color="#E74C3C", linewidth=2.2, linestyle="--")
-    axes[0].set_title("Loss Curve (Overfitting Analysis)", fontweight="bold")
+        axes[0].plot(epochs, history["val_loss"], label="Validation CE Loss (unweighted, no reg)", color="#E74C3C", linewidth=2.2, linestyle="--")
+    axes[0].set_title("Comparable Loss Curve (Overfitting Analysis)", fontweight="bold")
     axes[0].set_xlabel("Epoch")
-    axes[0].set_ylabel("Loss")
+    axes[0].set_ylabel("Unweighted Cross-Entropy Loss")
     axes[0].legend()
 
     axes[1].plot(epochs, history["train_acc"], label="Training Accuracy", color="#27AE60", linewidth=2.2)

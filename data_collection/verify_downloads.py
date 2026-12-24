@@ -1,11 +1,15 @@
-"""Verify integrity and SHA-256 checksums of all downloaded raw dataset files."""
+"""Verify integrity and SHA-256 checksums of all downloaded raw dataset files.
+
+Cross-platform safe: normalizes Windows/POSIX path separators and rejects any
+absolute paths or path-traversal attempts escaping the repository root.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 def sha256_file(path: Path) -> str:
@@ -14,6 +18,31 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def resolve_safe_relative_path(project_root: Path, raw_rel_path: str) -> Path:
+    """Normalize a receipt path and ensure it stays strictly inside project_root."""
+    if not raw_rel_path or not isinstance(raw_rel_path, str):
+        raise ValueError(f"Invalid empty path in receipt: {raw_rel_path!r}")
+
+    # Normalize Windows backslashes to POSIX forward slashes
+    normalized = raw_rel_path.replace("\\", "/")
+
+    # Reject Windows drive-letter absolute paths (e.g. C:/...) or leading slashes
+    if normalized.startswith("/") or (len(normalized) >= 2 and normalized[1] == ":"):
+        raise ValueError(f"Absolute path forbidden in receipt: {raw_rel_path!r}")
+
+    parts = PurePosixPath(normalized).parts
+    if any(p == ".." for p in parts):
+        raise ValueError(f"Path traversal forbidden in receipt: {raw_rel_path!r}")
+
+    root_resolved = project_root.resolve()
+    candidate = root_resolved.joinpath(*parts).resolve()
+    try:
+        candidate.relative_to(root_resolved)
+    except ValueError as exc:
+        raise ValueError(f"Resolved path escapes repository root: {raw_rel_path!r}") from exc
+    return candidate
 
 
 def main() -> int:
@@ -32,7 +61,12 @@ def main() -> int:
         if not rec.get("success"):
             print(f"  [WARN-SKIP] {rec['dataset_id']}/{rec['filename']} was not downloaded successfully.")
             continue
-        p = project_root / rec["local_path"]
+        try:
+            p = resolve_safe_relative_path(project_root, rec["local_path"])
+        except ValueError as exc:
+            print(f"  [REJECTED-PATH] {exc}")
+            fail_count += 1
+            continue
         if not p.exists():
             print(f"  [MISSING] {rec['local_path']}")
             fail_count += 1
