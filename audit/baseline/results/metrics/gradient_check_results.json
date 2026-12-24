@@ -1,0 +1,283 @@
+[
+  {
+    "passed": true,
+    "tolerance": 1e-05,
+    "epsilon": 1e-06,
+    "relative_error": 1.622831897419869e-09,
+    "max_abs_error": 2.2317696649065688e-10,
+    "params_checked": 79,
+    "per_layer": [
+      {
+        "param": "W1",
+        "checked": 30,
+        "relative_error": 8.123366167148223e-09,
+        "max_abs_error": 2.2171113903124429e-10
+      },
+      {
+        "param": "b1",
+        "checked": 6,
+        "relative_error": 9.410797788802262e-09,
+        "max_abs_error": 1.2874134310697505e-10
+      },
+      {
+        "param": "W2",
+        "checked": 24,
+        "relative_error": 6.437912883383893e-09,
+        "max_abs_error": 2.2317696649065688e-10
+      },
+      {
+        "param": "b2",
+        "checked": 4,
+        "relative_error": 3.1784668958331777e-09,
+        "max_abs_error": 1.2586658104662973e-10
+      },
+      {
+        "param": "W3",
+        "checked": 12,
+        "relative_error": 7.496418746625413e-10,
+        "max_abs_error": 1.5866097324845896e-10
+      },
+      {
+        "param": "b3",
+        "checked": 3,
+        "relative_error": 1.1537709871075277e-10,
+        "max_abs_error": 2.9506092014131013e-11
+      }
+    ],
+    "activation": "sigmoid",
+    "architecture": [
+      5,
+      6,
+      4,
+      3
+    ],
+    "l1_lambda": 0.0,
+    "l2_lambda": 0.05,
+    "dropout_rate": 0.0
+  },
+  {
+    "passed": true,
+    "tolerance": 1e-05,
+    "epsilon": 1e-06,
+    "relative_error": 7.786425394775623e-10,
+    "max_abs_error": 2.354557104844446e-10,
+    "params_checked": 79,
+    "per_layer": [
+      {
+        "param": "W1",
+        "checked": 30,
+        "relative_error": 8.281428384434097e-10,
+        "max_abs_error": 2.2772707330975805e-10
+      },
+      {
+        "param": "b1",
+        "checked": 6,
+        "relative_error": 3.12360001925017e-10,
+        "max_abs_error": 7.76361197551978e-11
+      },
+      {
+        "param": "W2",
+        "checked": 24,
+        "relative_error": 1.0133240712437648e-09,
+        "max_abs_error": 2.3077815700101034e-10
+      },
+      {
+        "param": "b2",
+        "checked": 4,
+        "relative_error": 3.750543079782809e-10,
+        "max_abs_error": 5.5050500616382614e-11
+      },
+      {
+        "param": "W3",
+        "checked": 12,
+        "relative_error": 8.605729061042351e-10,
+        "max_abs_error": 2.354557104844446e-10
+      },
+      {
+        "param": "b3",
+        "checked": 3,
+        "relative_error": 3.828506413319931e-10,
+        "max_abs_error": 8.348502444910366e-11
+      }
+    ],
+    "activation": "tanh",
+    "architecture": [
+      5,
+      6,
+      4,
+      3
+    ],
+    "l1_lambda": 0.0,
+    "l2_lambda": 0.05,
+    "dropout_rate": 0.0
+  },
+  {
+    "passed": true,
+    "tolerance": 1e-05,
+    "epsilon": 1e-06,
+    "relative_error": 6.078237390551428e-10,
+    "max_abs_error": 2.5423108410138617e-10,
+    "params_checked": 79,
+    "per_layer": [
+      {
+        "param": "W1",
+        "checked": 30,
+        "relative_error": 7.596000054246201e-10,
+        "max_abs_error": 2.5423108410138617e-10
+      },
+      {
+        "param": "b1",
+        "checked": 6,
+        "relative_error": 5.439531986349421e-10,
+        "max_abs_error": 1.4249165736224256e-10
+      },
+      {
+        "param": "W2",
+        "checked": 24,
+        "relative_error": 7.859244935045881e-10,
+        "max_abs_error": 1.572383612202799e-10
+      },
+      {
+        "param": "b2",
+        "checked": 4,
+        "relative_error": 3.159641841843251e-10,
+        "max_abs_error": 5.4560841955542116e-11
+      },
+      {
+        "param": "W3",
+        "checked": 12,
+        "relative_error": 3.224776146946581e-10,
+        "max_abs_error": 1.8662388995283052e-10
+      },
+      {
+        "param": "b3",
+        "checked": 3,
+        "relative_error": 1.2484126489675157e-09,
+        "max_abs_error": 1.5589367297064172e-10
+      }
+    ],
+    "activation": "relu",
+    "architecture": [
+      5,
+      6,
+      4,
+      3
+    ],
+    "l1_lambda": 0.0,
+    "l2_lambda": 0.05,
+    "dropout_rate": 0.0
+  },
+  {
+    "passed": true,
+    "tolerance": 1e-05,
+    "epsilon": 1e-06,
+    "relative_error": 6.494501382726219e-10,
+    "max_abs_error": 2.0682647608460947e-10,
+    "params_checked": 79,
+    "per_layer": [
+      {
+        "param": "W1",
+        "checked": 30,
+        "relative_error": 7.875963877427979e-10,
+        "max_abs_error": 2.0682647608460947e-10
+      },
+      {
+        "param": "b1",
+        "checked": 6,
+        "relative_error": 4.860682770582194e-10,
+        "max_abs_error": 1.4182021008946055e-10
+      },
+      {
+        "param": "W2",
+        "checked": 24,
+        "relative_error": 8.205125283014314e-10,
+        "max_abs_error": 1.7589041594739951e-10
+      },
+      {
+        "param": "b2",
+        "checked": 4,
+        "relative_error": 4.466442033170646e-10,
+        "max_abs_error": 1.1849926595530746e-10
+      },
+      {
+        "param": "W3",
+        "checked": 12,
+        "relative_error": 4.68861732302081e-10,
+        "max_abs_error": 1.7475268454525406e-10
+      },
+      {
+        "param": "b3",
+        "checked": 3,
+        "relative_error": 1.114765126710413e-09,
+        "max_abs_error": 1.7981698074986951e-10
+      }
+    ],
+    "activation": "leaky_relu",
+    "architecture": [
+      5,
+      6,
+      4,
+      3
+    ],
+    "l1_lambda": 0.0,
+    "l2_lambda": 0.05,
+    "dropout_rate": 0.0
+  },
+  {
+    "passed": true,
+    "tolerance": 1e-05,
+    "epsilon": 1e-06,
+    "relative_error": 3.6471495402480904e-10,
+    "max_abs_error": 3.0004897871860337e-10,
+    "params_checked": 79,
+    "per_layer": [
+      {
+        "param": "W1",
+        "checked": 30,
+        "relative_error": 2.941867815108471e-10,
+        "max_abs_error": 2.0355011426387293e-10
+      },
+      {
+        "param": "b1",
+        "checked": 6,
+        "relative_error": 5.907474163673841e-10,
+        "max_abs_error": 3.0004897871860337e-10
+      },
+      {
+        "param": "W2",
+        "checked": 24,
+        "relative_error": 3.2925576054512086e-10,
+        "max_abs_error": 2.678954280632695e-10
+      },
+      {
+        "param": "b2",
+        "checked": 4,
+        "relative_error": 4.2065855258839556e-10,
+        "max_abs_error": 1.6385354184578205e-10
+      },
+      {
+        "param": "W3",
+        "checked": 12,
+        "relative_error": 3.969772163066493e-10,
+        "max_abs_error": 1.7676449193260169e-10
+      },
+      {
+        "param": "b3",
+        "checked": 3,
+        "relative_error": 1.176219291054443e-09,
+        "max_abs_error": 1.1229776830656846e-10
+      }
+    ],
+    "activation": "tanh",
+    "architecture": [
+      5,
+      6,
+      4,
+      3
+    ],
+    "l1_lambda": 0.02,
+    "l2_lambda": 0.05,
+    "dropout_rate": 0.25,
+    "note": "tanh + L1(0.02) + L2(0.05) + InvertedDropout(0.25, fixed mask)"
+  }
+]

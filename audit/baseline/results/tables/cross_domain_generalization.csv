@@ -1,0 +1,8 @@
+train_domain,test_domain,test_n,accuracy,macro_f1
+YouTube Hinglish,SemEval-2020 SentiMix (Twitter),2991,0.5446,0.544
+SemEval-2020 SentiMix (Twitter),YouTube Hinglish,476,0.4559,0.4602
+SentiHin-2500 (Devanagari),iam-tsr Hindi (Devanagari),450,0.4067,0.395
+iam-tsr Hindi (Devanagari),SentiHin-2500 (Devanagari),375,0.4773,0.4595
+SentiHin-2500 (Devanagari),YouTube Hinglish (Roman),476,0.3109,0.1581
+YouTube Hinglish (Roman),SentiHin-2500 (Devanagari),375,0.2773,0.1447
+SemEval-2020 SentiMix (Twitter),SemEval-2020 SentiMix (in-domain),2991,0.6757,0.6792
