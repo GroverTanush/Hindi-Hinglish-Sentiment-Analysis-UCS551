@@ -1,4 +1,7 @@
-preprocessing_variant,test_acc,test_macro_f1
-Default (keep negations + emojis),0.6933,0.6776
-Remove stopwords (keep negations + emojis),0.6807,0.6639
-Strip emojis (keep stopwords),0.6744,0.6569
+preprocessing_variant,val_acc,val_macro_f1
+"Default (norm + keep neg + emojis, W+C)",0.68,0.6712
+"No Hinglish norm (keep neg + emojis, W+C)",0.68,0.6714
+"Remove stopwords (keep neg + emojis, W+C)",0.6884,0.6783
+"Strip emojis (keep stopwords, W+C)",0.6568,0.6489
+"Default + Word-only TF-IDF (1,2)",0.6632,0.6526
+"Default + Char-only TF-IDF (3,5)",0.6674,0.6608

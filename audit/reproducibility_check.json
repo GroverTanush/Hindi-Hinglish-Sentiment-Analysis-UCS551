@@ -1,0 +1,225 @@
+{
+  "tables": {
+    "activation_comparison.csv": {
+      "identical": true,
+      "rows": 4,
+      "cols_compared": [
+        "activation",
+        "accuracy",
+        "macro_f1",
+        "best_val_loss",
+        "init"
+      ]
+    },
+    "batch_size_sweep.csv": {
+      "identical": true,
+      "rows": 4,
+      "cols_compared": [
+        "batch_size",
+        "initialization",
+        "num_updates",
+        "val_accuracy",
+        "val_macro_f1"
+      ]
+    },
+    "cross_domain_generalization.csv": {
+      "identical": true,
+      "rows": 7,
+      "cols_compared": [
+        "train_domain",
+        "test_domain",
+        "test_n",
+        "accuracy",
+        "macro_f1"
+      ]
+    },
+    "dnn_random_search_results.csv": {
+      "identical": true,
+      "rows": 24,
+      "cols_compared": [
+        "trial",
+        "hidden_layers",
+        "num_hidden_layers",
+        "neurons_base",
+        "activation",
+        "initialization",
+        "optimizer",
+        "learning_rate",
+        "batch_size",
+        "epochs",
+        "momentum_beta",
+        "l2_lambda",
+        "dropout_rate",
+        "val_macro_f1",
+        "val_accuracy",
+        "best_val_loss",
+        "final_train_data_loss",
+        "final_train_objective_loss",
+        "epochs_run",
+        "best_epoch",
+        "total_updates",
+        "params_count"
+      ]
+    },
+    "feature_extraction_ablation.csv": {
+      "identical": true,
+      "rows": 13,
+      "cols_compared": [
+        "feature_config",
+        "n_features",
+        "val_accuracy",
+        "val_macro_f1"
+      ]
+    },
+    "initialization_comparison.csv": {
+      "identical": true,
+      "rows": 3,
+      "cols_compared": [
+        "initialization",
+        "val_accuracy",
+        "val_macro_f1",
+        "min_val_loss"
+      ]
+    },
+    "learning_rate_sweep.csv": {
+      "identical": true,
+      "rows": 4,
+      "cols_compared": [
+        "learning_rate",
+        "initialization",
+        "val_accuracy",
+        "val_macro_f1",
+        "min_val_loss"
+      ]
+    },
+    "master_model_comparison_youtube.csv": {
+      "identical": true,
+      "rows": 14,
+      "cols_compared": [
+        "model",
+        "accuracy",
+        "precision_macro",
+        "recall_macro",
+        "macro_f1",
+        "weighted_f1",
+        "roc_auc_ovr"
+      ]
+    },
+    "optimizer_comparison.csv": {
+      "identical": true,
+      "rows": 6,
+      "cols_compared": [
+        "model",
+        "accuracy",
+        "precision_macro",
+        "recall_macro",
+        "macro_f1",
+        "precision_weighted",
+        "recall_weighted",
+        "weighted_f1",
+        "roc_auc_ovr",
+        "optimizer",
+        "learning_rate",
+        "batch_size",
+        "epochs",
+        "num_updates",
+        "val_accuracy",
+        "val_macro_f1",
+        "final_train_data_loss",
+        "final_train_objective_loss",
+        "final_val_loss",
+        "min_val_loss",
+        "loss_std_tail"
+      ]
+    },
+    "per_dataset_comparison.csv": {
+      "identical": true,
+      "rows": 4,
+      "cols_compared": [
+        "dataset",
+        "train_n",
+        "test_n",
+        "lr_test_acc",
+        "lr_test_macro_f1",
+        "svm_test_acc",
+        "svm_test_macro_f1"
+      ]
+    },
+    "preprocessing_ablation.csv": {
+      "identical": true,
+      "rows": 6,
+      "cols_compared": [
+        "preprocessing_variant",
+        "val_acc",
+        "val_macro_f1"
+      ]
+    },
+    "regularization_ablation.csv": {
+      "identical": true,
+      "rows": 6,
+      "cols_compared": [
+        "setting",
+        "train_acc",
+        "val_acc",
+        "train_val_gap",
+        "val_macro_f1",
+        "min_val_loss",
+        "epochs_run",
+        "best_epoch"
+      ]
+    },
+    "regularization_sweeps.csv": {
+      "identical": true,
+      "rows": 14,
+      "cols_compared": [
+        "family",
+        "value",
+        "train_acc",
+        "val_acc",
+        "train_val_gap",
+        "val_macro_f1",
+        "min_val_loss"
+      ]
+    },
+    "top_emojis_youtube.csv": {
+      "identical": true,
+      "rows": 36,
+      "cols_compared": [
+        "sentiment",
+        "emoji",
+        "count"
+      ]
+    },
+    "top_words_youtube_by_sentiment.csv": {
+      "identical": true,
+      "rows": 60,
+      "cols_compared": [
+        "sentiment",
+        "rank",
+        "token",
+        "count"
+      ]
+    }
+  },
+  "metrics": {
+    "additional_research_results.json": {
+      "identical": true
+    },
+    "dnn_best_hyperparams.json": {
+      "identical": true
+    },
+    "eda_summary.json": {
+      "identical": true
+    },
+    "gradient_check_results.json": {
+      "identical": true
+    },
+    "master_model_metrics_youtube.json": {
+      "identical": true
+    },
+    "run_metadata.json": {
+      "identical": true
+    }
+  },
+  "all_non_time_identical": true
+}

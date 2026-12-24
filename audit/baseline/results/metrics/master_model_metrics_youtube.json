@@ -1,0 +1,794 @@
+[
+  {
+    "model": "KNN",
+    "accuracy": 0.6513,
+    "precision_macro": 0.6494,
+    "recall_macro": 0.6247,
+    "macro_f1": 0.6303,
+    "precision_weighted": 0.6548,
+    "recall_weighted": 0.6513,
+    "weighted_f1": 0.6459,
+    "roc_auc_ovr": 0.8069,
+    "training_time_sec": 5.7932,
+    "inference_time_sec": 0.037362,
+    "confusion_matrix": [
+      [
+        168,
+        24,
+        21
+      ],
+      [
+        39,
+        65,
+        11
+      ],
+      [
+        49,
+        22,
+        77
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6562,
+        "recall": 0.7887,
+        "f1": 0.7164,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.5856,
+        "recall": 0.5652,
+        "f1": 0.5752,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.7064,
+        "recall": 0.5203,
+        "f1": 0.5992,
+        "support": 148
+      }
+    },
+    "cv_macro_f1": 0.6186,
+    "best_params": "{'metric': 'euclidean', 'n_neighbors': 15, 'weights': 'distance'}"
+  },
+  {
+    "model": "Decision Tree",
+    "accuracy": 0.5294,
+    "precision_macro": 0.518,
+    "recall_macro": 0.5218,
+    "macro_f1": 0.5167,
+    "precision_weighted": 0.5385,
+    "recall_weighted": 0.5294,
+    "weighted_f1": 0.5314,
+    "roc_auc_ovr": 0.6472,
+    "training_time_sec": 7.461,
+    "inference_time_sec": 0.000849,
+    "confusion_matrix": [
+      [
+        124,
+        40,
+        49
+      ],
+      [
+        41,
+        61,
+        13
+      ],
+      [
+        36,
+        45,
+        67
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6169,
+        "recall": 0.5822,
+        "f1": 0.599,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.4178,
+        "recall": 0.5304,
+        "f1": 0.4674,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.5194,
+        "recall": 0.4527,
+        "f1": 0.4838,
+        "support": 148
+      }
+    },
+    "cv_macro_f1": 0.5277,
+    "best_params": "{'class_weight': 'balanced', 'max_depth': 40, 'min_samples_split': 2}"
+  },
+  {
+    "model": "Random Forest",
+    "accuracy": 0.6891,
+    "precision_macro": 0.6875,
+    "recall_macro": 0.655,
+    "macro_f1": 0.6623,
+    "precision_weighted": 0.6918,
+    "recall_weighted": 0.6891,
+    "weighted_f1": 0.681,
+    "roc_auc_ovr": 0.8325,
+    "training_time_sec": 22.5482,
+    "inference_time_sec": 0.077096,
+    "confusion_matrix": [
+      [
+        183,
+        14,
+        16
+      ],
+      [
+        38,
+        65,
+        12
+      ],
+      [
+        44,
+        24,
+        80
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6906,
+        "recall": 0.8592,
+        "f1": 0.7657,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6311,
+        "recall": 0.5652,
+        "f1": 0.5963,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.7407,
+        "recall": 0.5405,
+        "f1": 0.625,
+        "support": 148
+      }
+    },
+    "cv_macro_f1": 0.6255,
+    "best_params": "{'class_weight': 'balanced', 'max_depth': None, 'min_samples_split': 5, 'n_estimators': 200}"
+  },
+  {
+    "model": "Naive Bayes",
+    "accuracy": 0.6723,
+    "precision_macro": 0.665,
+    "recall_macro": 0.6394,
+    "macro_f1": 0.6473,
+    "precision_weighted": 0.6706,
+    "recall_weighted": 0.6723,
+    "weighted_f1": 0.6666,
+    "roc_auc_ovr": 0.8375,
+    "training_time_sec": 1.1274,
+    "inference_time_sec": 0.000779,
+    "confusion_matrix": [
+      [
+        170,
+        22,
+        21
+      ],
+      [
+        45,
+        55,
+        15
+      ],
+      [
+        38,
+        15,
+        95
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6719,
+        "recall": 0.7981,
+        "f1": 0.7296,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.5978,
+        "recall": 0.4783,
+        "f1": 0.5314,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.7252,
+        "recall": 0.6419,
+        "f1": 0.681,
+        "support": 148
+      }
+    },
+    "cv_macro_f1": 0.6651,
+    "best_params": "{'alpha': 0.1}"
+  },
+  {
+    "model": "Logistic Regression",
+    "accuracy": 0.687,
+    "precision_macro": 0.679,
+    "recall_macro": 0.653,
+    "macro_f1": 0.6611,
+    "precision_weighted": 0.6858,
+    "recall_weighted": 0.687,
+    "weighted_f1": 0.6813,
+    "roc_auc_ovr": 0.8563,
+    "training_time_sec": 3.0117,
+    "inference_time_sec": 0.000628,
+    "confusion_matrix": [
+      [
+        175,
+        20,
+        18
+      ],
+      [
+        44,
+        57,
+        14
+      ],
+      [
+        35,
+        18,
+        95
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.689,
+        "recall": 0.8216,
+        "f1": 0.7495,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6,
+        "recall": 0.4957,
+        "f1": 0.5429,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.748,
+        "recall": 0.6419,
+        "f1": 0.6909,
+        "support": 148
+      }
+    },
+    "cv_macro_f1": 0.6622,
+    "best_params": "{'C': 2.0, 'class_weight': None}"
+  },
+  {
+    "model": "SVM",
+    "accuracy": 0.6912,
+    "precision_macro": 0.6924,
+    "recall_macro": 0.6541,
+    "macro_f1": 0.6646,
+    "precision_weighted": 0.6931,
+    "recall_weighted": 0.6912,
+    "weighted_f1": 0.6835,
+    "roc_auc_ovr": 0.8581,
+    "training_time_sec": 1.556,
+    "inference_time_sec": 0.004238,
+    "confusion_matrix": [
+      [
+        181,
+        15,
+        17
+      ],
+      [
+        42,
+        58,
+        15
+      ],
+      [
+        43,
+        15,
+        90
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6805,
+        "recall": 0.8498,
+        "f1": 0.7557,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6591,
+        "recall": 0.5043,
+        "f1": 0.5714,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.7377,
+        "recall": 0.6081,
+        "f1": 0.6667,
+        "support": 148
+      }
+    },
+    "cv_macro_f1": 0.6614,
+    "best_params": "{'C': 0.1, 'class_weight': 'balanced'}"
+  },
+  {
+    "model": "Complement NB",
+    "accuracy": 0.6786,
+    "precision_macro": 0.6684,
+    "recall_macro": 0.6481,
+    "macro_f1": 0.6548,
+    "precision_weighted": 0.6755,
+    "recall_weighted": 0.6786,
+    "weighted_f1": 0.6737,
+    "roc_auc_ovr": 0.8323,
+    "training_time_sec": 1.0776,
+    "inference_time_sec": 0.000923,
+    "confusion_matrix": [
+      [
+        170,
+        20,
+        23
+      ],
+      [
+        40,
+        58,
+        17
+      ],
+      [
+        36,
+        17,
+        95
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6911,
+        "recall": 0.7981,
+        "f1": 0.7407,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6105,
+        "recall": 0.5043,
+        "f1": 0.5524,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.7037,
+        "recall": 0.6419,
+        "f1": 0.6714,
+        "support": 148
+      }
+    },
+    "cv_macro_f1": 0.6565,
+    "best_params": "{'alpha': 0.5}"
+  },
+  {
+    "model": "DNN – Batch GD",
+    "accuracy": 0.5441,
+    "precision_macro": 0.5365,
+    "recall_macro": 0.5429,
+    "macro_f1": 0.5354,
+    "precision_weighted": 0.5584,
+    "recall_weighted": 0.5441,
+    "weighted_f1": 0.5476,
+    "roc_auc_ovr": 0.7422,
+    "training_time_sec": 0.6829,
+    "inference_time_sec": 0.001454,
+    "confusion_matrix": [
+      [
+        120,
+        50,
+        43
+      ],
+      [
+        30,
+        65,
+        20
+      ],
+      [
+        37,
+        37,
+        74
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6417,
+        "recall": 0.5634,
+        "f1": 0.6,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.4276,
+        "recall": 0.5652,
+        "f1": 0.4869,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.5401,
+        "recall": 0.5,
+        "f1": 0.5193,
+        "support": 148
+      }
+    },
+    "optimizer": "batch_gd",
+    "learning_rate": 0.1,
+    "batch_size": 2219,
+    "epochs": 60,
+    "num_updates": 60,
+    "final_train_loss": 0.7763,
+    "final_val_loss": 0.9136,
+    "min_val_loss": 0.9136,
+    "loss_std_tail": 0.0038
+  },
+  {
+    "model": "DNN – SGD",
+    "accuracy": 0.6723,
+    "precision_macro": 0.6648,
+    "recall_macro": 0.6486,
+    "macro_f1": 0.6541,
+    "precision_weighted": 0.6699,
+    "recall_weighted": 0.6723,
+    "weighted_f1": 0.6684,
+    "roc_auc_ovr": 0.8116,
+    "training_time_sec": 4.5011,
+    "inference_time_sec": 0.0017,
+    "confusion_matrix": [
+      [
+        168,
+        17,
+        28
+      ],
+      [
+        32,
+        67,
+        16
+      ],
+      [
+        43,
+        20,
+        85
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6914,
+        "recall": 0.7887,
+        "f1": 0.7368,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6442,
+        "recall": 0.5826,
+        "f1": 0.6119,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.6589,
+        "recall": 0.5743,
+        "f1": 0.6137,
+        "support": 148
+      }
+    },
+    "optimizer": "sgd",
+    "learning_rate": 0.002,
+    "batch_size": 1,
+    "epochs": 20,
+    "num_updates": 44380,
+    "final_train_loss": 0.0148,
+    "final_val_loss": 1.4495,
+    "min_val_loss": 0.8234,
+    "loss_std_tail": 0.0426
+  },
+  {
+    "model": "DNN – Mini-Batch GD",
+    "accuracy": 0.6723,
+    "precision_macro": 0.6624,
+    "recall_macro": 0.6499,
+    "macro_f1": 0.6543,
+    "precision_weighted": 0.6701,
+    "recall_weighted": 0.6723,
+    "weighted_f1": 0.6692,
+    "roc_auc_ovr": 0.8109,
+    "training_time_sec": 1.0322,
+    "inference_time_sec": 0.003041,
+    "confusion_matrix": [
+      [
+        166,
+        20,
+        27
+      ],
+      [
+        32,
+        67,
+        16
+      ],
+      [
+        40,
+        21,
+        87
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6975,
+        "recall": 0.7793,
+        "f1": 0.7361,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6204,
+        "recall": 0.5826,
+        "f1": 0.6009,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.6692,
+        "recall": 0.5878,
+        "f1": 0.6259,
+        "support": 148
+      }
+    },
+    "optimizer": "minibatch_gd",
+    "learning_rate": 0.05,
+    "batch_size": 32,
+    "epochs": 60,
+    "num_updates": 4200,
+    "final_train_loss": 0.0025,
+    "final_val_loss": 1.7574,
+    "min_val_loss": 0.8388,
+    "loss_std_tail": 0.0076
+  },
+  {
+    "model": "DNN – Momentum",
+    "accuracy": 0.6786,
+    "precision_macro": 0.6718,
+    "recall_macro": 0.6553,
+    "macro_f1": 0.6611,
+    "precision_weighted": 0.6768,
+    "recall_weighted": 0.6786,
+    "weighted_f1": 0.6751,
+    "roc_auc_ovr": 0.8127,
+    "training_time_sec": 1.1179,
+    "inference_time_sec": 0.00185,
+    "confusion_matrix": [
+      [
+        168,
+        18,
+        27
+      ],
+      [
+        33,
+        67,
+        15
+      ],
+      [
+        41,
+        19,
+        88
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6942,
+        "recall": 0.7887,
+        "f1": 0.7385,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6442,
+        "recall": 0.5826,
+        "f1": 0.6119,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.6769,
+        "recall": 0.5946,
+        "f1": 0.6331,
+        "support": 148
+      }
+    },
+    "optimizer": "momentum",
+    "learning_rate": 0.01,
+    "batch_size": 32,
+    "epochs": 60,
+    "num_updates": 4200,
+    "final_train_loss": 0.001,
+    "final_val_loss": 1.9308,
+    "min_val_loss": 0.8247,
+    "loss_std_tail": 0.0068
+  },
+  {
+    "model": "DNN – RMSProp",
+    "accuracy": 0.6618,
+    "precision_macro": 0.6508,
+    "recall_macro": 0.6382,
+    "macro_f1": 0.6429,
+    "precision_weighted": 0.6602,
+    "recall_weighted": 0.6618,
+    "weighted_f1": 0.6592,
+    "roc_auc_ovr": 0.8047,
+    "training_time_sec": 1.3491,
+    "inference_time_sec": 0.002006,
+    "confusion_matrix": [
+      [
+        162,
+        26,
+        25
+      ],
+      [
+        37,
+        62,
+        16
+      ],
+      [
+        38,
+        19,
+        91
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6835,
+        "recall": 0.7606,
+        "f1": 0.72,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.5794,
+        "recall": 0.5391,
+        "f1": 0.5586,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.6894,
+        "recall": 0.6149,
+        "f1": 0.65,
+        "support": 148
+      }
+    },
+    "optimizer": "rmsprop",
+    "learning_rate": 0.001,
+    "batch_size": 32,
+    "epochs": 60,
+    "num_updates": 4200,
+    "final_train_loss": 0.0001,
+    "final_val_loss": 4.4214,
+    "min_val_loss": 0.8381,
+    "loss_std_tail": 0.0601
+  },
+  {
+    "model": "DNN – Adam",
+    "accuracy": 0.6849,
+    "precision_macro": 0.6794,
+    "recall_macro": 0.6621,
+    "macro_f1": 0.6686,
+    "precision_weighted": 0.6834,
+    "recall_weighted": 0.6849,
+    "weighted_f1": 0.6819,
+    "roc_auc_ovr": 0.8131,
+    "training_time_sec": 1.6148,
+    "inference_time_sec": 0.00199,
+    "confusion_matrix": [
+      [
+        167,
+        19,
+        27
+      ],
+      [
+        34,
+        66,
+        15
+      ],
+      [
+        39,
+        16,
+        93
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6958,
+        "recall": 0.784,
+        "f1": 0.7373,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.6535,
+        "recall": 0.5739,
+        "f1": 0.6111,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.6889,
+        "recall": 0.6284,
+        "f1": 0.6572,
+        "support": 148
+      }
+    },
+    "optimizer": "adam",
+    "learning_rate": 0.001,
+    "batch_size": 32,
+    "epochs": 60,
+    "num_updates": 4200,
+    "final_train_loss": 0.0004,
+    "final_val_loss": 1.9266,
+    "min_val_loss": 0.8351,
+    "loss_std_tail": 0.0132
+  },
+  {
+    "model": "DNN – Best Config",
+    "accuracy": 0.6324,
+    "precision_macro": 0.6224,
+    "recall_macro": 0.6202,
+    "macro_f1": 0.6193,
+    "precision_weighted": 0.6373,
+    "recall_weighted": 0.6324,
+    "weighted_f1": 0.6331,
+    "roc_auc_ovr": 0.8152,
+    "training_time_sec": 1.2682,
+    "inference_time_sec": 0.003064,
+    "confusion_matrix": [
+      [
+        148,
+        38,
+        27
+      ],
+      [
+        32,
+        68,
+        15
+      ],
+      [
+        38,
+        25,
+        85
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6789,
+        "recall": 0.6948,
+        "f1": 0.6868,
+        "support": 213
+      },
+      "Neutral": {
+        "precision": 0.5191,
+        "recall": 0.5913,
+        "f1": 0.5528,
+        "support": 115
+      },
+      "Positive": {
+        "precision": 0.6693,
+        "recall": 0.5743,
+        "f1": 0.6182,
+        "support": 148
+      }
+    },
+    "config": {
+      "trial": 2,
+      "hidden_layers": [
+        16
+      ],
+      "num_hidden_layers": 1,
+      "neurons_base": 16,
+      "activation": "leaky_relu",
+      "initialization": "he",
+      "optimizer": "rmsprop",
+      "learning_rate": 0.0001,
+      "batch_size": 64,
+      "epochs": 200,
+      "momentum_beta": null,
+      "val_macro_f1": 0.6515,
+      "val_accuracy": 0.6568,
+      "best_val_loss": 0.7942,
+      "final_train_loss": 0.4455,
+      "epochs_run": 136,
+      "best_epoch": 126,
+      "total_updates": 4760,
+      "training_time_sec": 1.2682,
+      "params_count": 4067
+    }
+  }
+]

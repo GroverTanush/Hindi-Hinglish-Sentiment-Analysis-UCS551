@@ -1,0 +1,239 @@
+{
+  "best_ml_model": "SVM",
+  "best_ml_error_count": 147,
+  "best_ml_error_rate": 0.3088,
+  "best_ml_tag_counts": {
+    "neutral_ambiguity": 87,
+    "hinglish_code_mixed": 83,
+    "emoji_present": 53,
+    "negation": 44,
+    "possible_sarcasm": 21,
+    "context_or_spelling_variation": 12,
+    "short_comment": 8
+  },
+  "best_dnn_error_count": 175,
+  "best_dnn_error_rate": 0.3676,
+  "best_dnn_tag_counts": {
+    "neutral_ambiguity": 110,
+    "hinglish_code_mixed": 95,
+    "emoji_present": 59,
+    "negation": 48,
+    "possible_sarcasm": 24,
+    "context_or_spelling_variation": 12,
+    "short_comment": 4
+  },
+  "sample_ml_errors": [
+    {
+      "original_text": "1:13 me jo 1e:17ber:02020 hai, iska kuchh matlab hai, ya sirf glich hai?",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4691,
+      "error_tags": "neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Cashew skip ker sak te he",
+      "true_label": "Neutral",
+      "pred_label": "Positive",
+      "pred_confidence": 0.411,
+      "error_tags": "neutral_ambiguity"
+    },
+    {
+      "original_text": "00:02 nhi bhai mere hath me ho hathiyar hai 🌚",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4775,
+      "error_tags": "negation; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "10 me se 100 number",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.575,
+      "error_tags": "context_or_spelling_variation"
+    },
+    {
+      "original_text": "Gana sunkar jis jis ko Goosebumps 😢A gaye sirf vah like Karega😮❤Gane Ne faad ke Rakh Diya😂",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.5079,
+      "error_tags": "negation; possible_sarcasm; emoji_present"
+    },
+    {
+      "original_text": "Ek beti jo aap ki khud ki hain india Hemsworth nepotism 😂😂",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.3914,
+      "error_tags": "emoji_present; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Ka thor bhai jbse baal chote krwaye h tbse rote hi rhwe ho",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.5832,
+      "error_tags": "neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Mam mera chena chasni m boil kete time bikhar jata",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.5356,
+      "error_tags": "negation; neutral_ambiguity"
+    },
+    {
+      "original_text": "0:01 Bina kambal ke soya hun,tablet pakda hua hai or thumbnail dekh ke click kiya hai or pookie ka pata nhi😂😂",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.5601,
+      "error_tags": "negation; emoji_present; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Achcha hai per videshi rakshas a gaye hain",
+      "true_label": "Neutral",
+      "pred_label": "Positive",
+      "pred_confidence": 0.428,
+      "error_tags": "neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Om jai jagadish hare means sanskari yeh toh maine kabhi notice hi Kiya tha😂",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4758,
+      "error_tags": "possible_sarcasm; emoji_present"
+    },
+    {
+      "original_text": "15 november ko mera annual function hai 😂",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4349,
+      "error_tags": "emoji_present; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Yaha kafi extracurricular activities krayi jati hai jaise pdhai 😂😂",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4586,
+      "error_tags": "possible_sarcasm; emoji_present; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Bhai mahakavaya nahi history h",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4514,
+      "error_tags": "negation; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "ye super flope ha",
+      "true_label": "Negative",
+      "pred_label": "Positive",
+      "pred_confidence": 0.4806,
+      "error_tags": "context_or_spelling_variation"
+    }
+  ],
+  "sample_dnn_errors": [
+    {
+      "original_text": "Toh itni bakchodi kar rahi hai tu ...seedha paneer hi daal leti pagli",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.4933,
+      "error_tags": "neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "10 me se 100 number",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.6226,
+      "error_tags": "context_or_spelling_variation"
+    },
+    {
+      "original_text": "I dont support Adipurush movie.... Par 240 Cr worlwide collection hui  kaise 🤔🤔🤔",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.745,
+      "error_tags": "neutral_ambiguity"
+    },
+    {
+      "original_text": "Gana sunkar jis jis ko Goosebumps 😢A gaye sirf vah like Karega😮❤Gane Ne faad ke Rakh Diya😂",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.3922,
+      "error_tags": "negation; possible_sarcasm; emoji_present"
+    },
+    {
+      "original_text": "Ek beti jo aap ki khud ki hain india Hemsworth nepotism 😂😂",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.6039,
+      "error_tags": "emoji_present; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Ka thor bhai jbse baal chote krwaye h tbse rote hi rhwe ho",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.5055,
+      "error_tags": "neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Mam mera chena chasni m boil kete time bikhar jata",
+      "true_label": "Negative",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.3601,
+      "error_tags": "negation; neutral_ambiguity"
+    },
+    {
+      "original_text": "Akhri baar mtlb thor retire ho jayega dr doom se fight kr ne ke baad,we will miss you thor❤",
+      "true_label": "Positive",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.6117,
+      "error_tags": "emoji_present; neutral_ambiguity"
+    },
+    {
+      "original_text": "0:01 Bina kambal ke soya hun,tablet pakda hua hai or thumbnail dekh ke click kiya hai or pookie ka pata nhi😂😂",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.6011,
+      "error_tags": "negation; emoji_present; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Achcha hai per videshi rakshas a gaye hain",
+      "true_label": "Neutral",
+      "pred_label": "Positive",
+      "pred_confidence": 0.6157,
+      "error_tags": "neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Om jai jagadish hare means sanskari yeh toh maine kabhi notice hi Kiya tha😂",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.7078,
+      "error_tags": "possible_sarcasm; emoji_present"
+    },
+    {
+      "original_text": "Recipe bahot achhi he mene try ki mam par mere chena ball chashni me pighal gaye kyu mam",
+      "true_label": "Positive",
+      "pred_label": "Neutral",
+      "pred_confidence": 0.5289,
+      "error_tags": "negation; neutral_ambiguity"
+    },
+    {
+      "original_text": "15 november ko mera annual function hai 😂",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4742,
+      "error_tags": "emoji_present; neutral_ambiguity; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Yaha kafi extracurricular activities krayi jati hai jaise pdhai 😂😂",
+      "true_label": "Positive",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4782,
+      "error_tags": "possible_sarcasm; emoji_present; hinglish_code_mixed"
+    },
+    {
+      "original_text": "Bhai ek bar Mlbb khelo",
+      "true_label": "Neutral",
+      "pred_label": "Negative",
+      "pred_confidence": 0.4088,
+      "error_tags": "neutral_ambiguity; hinglish_code_mixed"
+    }
+  ]
+}

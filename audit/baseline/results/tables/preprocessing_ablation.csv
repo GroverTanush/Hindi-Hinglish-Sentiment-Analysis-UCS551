@@ -1,0 +1,4 @@
+preprocessing_variant,test_acc,test_macro_f1
+Default (keep negations + emojis),0.6933,0.6776
+Remove stopwords (keep negations + emojis),0.6807,0.6639
+Strip emojis (keep stopwords),0.6744,0.6569

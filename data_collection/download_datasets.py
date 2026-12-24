@@ -141,7 +141,7 @@ def main() -> int:
                         "redistributable": spec["redistributable"],
                         "filename": fname,
                         "url": f"https://huggingface.co/datasets/{spec['repo_id']}/resolve/main/{fname}",
-                        "local_path": str(dest.relative_to(project_root)),
+                        "local_path": dest.relative_to(project_root).as_posix(),
                         "http_status": 200,
                         "success": True,
                         "bytes": dest.stat().st_size,
@@ -155,7 +155,7 @@ def main() -> int:
             rec["license"] = spec["license"]
             rec["redistributable"] = spec["redistributable"]
             if rec.get("success"):
-                rec["local_path"] = str(dest.relative_to(project_root))
+                rec["local_path"] = dest.relative_to(project_root).as_posix()
                 print(f"  [OK] {fname} ({rec['bytes']:,} bytes) sha256={rec['sha256'][:12]}...")
             else:
                 print(f"  [FAIL] {fname}: status={rec.get('http_status')} err={rec.get('error')}")

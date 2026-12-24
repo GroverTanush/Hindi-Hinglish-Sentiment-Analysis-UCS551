@@ -41,10 +41,14 @@ class WordCharVectorizerBundle:
         return hstack([xw, xc]).tocsr()
 
 
+# Preserves Devanagari combining marks (matras), Roman words, numbers, and emojis
+TOKEN_PATTERN_MULTILINGUAL = r"(?u)[\w\u0900-\u0963\u0966-\u097F]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]"
+
+
 def build_vectorizer(kind: str, max_features: int = 10000, min_df: int = 2) -> Any:
     """Factory for BoW / TF-IDF vectorizers across word and character levels."""
     k = kind.lower().strip()
-    token_pat = r"(?u)\b\w+\b|[\U0001F300-\U0001FAFF\u2600-\u27BF]"
+    token_pat = TOKEN_PATTERN_MULTILINGUAL
 
     if k == "bow_word":
         return CountVectorizer(

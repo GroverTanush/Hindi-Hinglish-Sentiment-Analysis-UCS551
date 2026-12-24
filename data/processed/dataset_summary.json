@@ -96,6 +96,7 @@
     }
   },
   "sentimix_2020_external": {
+    "available": true,
     "train_clean": 13679,
     "dev_clean": 2987,
     "test_clean": 2991,

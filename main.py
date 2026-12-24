@@ -1,45 +1,43 @@
-"""Master end-to-end experiment pipeline for the UCS551 mini-project.
+"""Master end-to-end experiment pipeline (Audited & Remediated — UCS551).
 
-Runs every real experiment on verified downloaded datasets:
-1. Mathematical verification export (finite-difference gradient checks)
-2. Full Exploratory Data Analysis (EDA) stats & plots
-3. Feature extraction, feature selection & dimensionality reduction ablations
-4. Traditional ML models (KNN, DT, RF, NB, Complement NB, LR, SVM) w/ CV tuning
-5. Scratch NumPy DNN experiments:
-   - Controlled 6-optimizer comparison (identical init weights & splits)
-   - Activation function comparison (Sigmoid, Tanh, ReLU, Leaky ReLU)
-   - Weight initialization comparison (Random, Xavier, He)
-   - Learning-rate & batch-size sweeps
-   - Manual Random Search hyperparameter tuning (24 trials)
-   - Regularization ablation (Baseline, L1, L2, Dropout, Early Stopping, Combined)
-6. Additional research:
-   - Video-level grouped split (unseen YouTube videos)
-   - Individual datasets (SentiHin-2500, iam-tsr) vs Combined (8,665 rows)
-   - Cross-domain shift (YouTube Hinglish <-> SemEval-2020 SentiMix Twitter, Devanagari <-> Roman)
-   - Paired English vs Translated Hindi (iam-tsr)
-7. Error analysis on actual misclassified test comments
-8. All 4 mandatory + supplementary high-resolution plots
-
-Every metric, table, plot, and error example comes strictly from real runs.
+Key methodological guarantees enforced after audit:
+1. Pure-NumPy Scratch DNN with corrected full-dataset regularization gradient
+   scaling (``reg_samples=n_train``) and comparable unweighted data-only
+   training vs. validation cross-entropy loss curves.
+2. Hindi/Devanagari-safe multilingual tokenization across BoW/TF-IDF pipelines.
+3. Leakage-safe Scikit-learn ``Pipeline`` inside ``GridSearchCV`` so TF-IDF
+   vocabulary and IDF fit strictly inside each CV training fold.
+4. ALL model/optimizer/hyperparameter/regularization/preprocessing selections
+   use training and validation data ONLY — NEVER the evaluation set.
+5. Controlled 6-optimizer comparison uses identical architecture, identical
+   deep-copied initial weights, and a declared FIXED learning rate (0.001)
+   with explicit disclosure of unequal parameter-update budgets.
+6. Learning-rate and batch-size sweeps use genuine declared initialization
+   (no cross-scheme parameter overwrite).
+7. Optional SemEval-2020 SentiMix benchmark handled gracefully when absent.
+8. Explicit disclosure that the YouTube evaluation split (n=476) was exposed
+   during earlier project development (exploratory/development-exposed).
 """
 
 from __future__ import annotations
 
-import json
+import platform
 import sys
 import time
 from collections import Counter
-from pathlib import Path
+from datetime import datetime, timezone
 from typing import Any
 
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
+from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = __import__("pathlib").Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -53,9 +51,9 @@ from src.feature_extraction import (
 )
 from src.hyperparameter_tuning import run_random_search
 from src.neural_network import ScratchDNN
-from src.preprocessing import extract_emojis
+from src.preprocessing import batch_clean_texts, clean_text, extract_emojis
 from src.regularization import EarlyStopping
-from src.traditional_models import train_and_tune_traditional_models
+from src.traditional_models import build_tfidf_word_char_union, train_and_tune_text_pipelines
 from src.utils import (
     CLASS_NAMES,
     ERROR_ANALYSIS_DIR,
@@ -87,6 +85,12 @@ from src.visualization import (
     plot_training_time,
 )
 
+FIXED_OPTIMIZER_LR = 0.001
+L2_SWEEP_VALUES = [0.1, 1.0, 3.0, 7.0, 10.0]
+L1_SWEEP_VALUES = [0.01, 0.1, 0.7, 1.0]
+DROPOUT_SWEEP_VALUES = [0.1, 0.2, 0.3, 0.4, 0.5]
+RANDOM_SEARCH_TRIALS = 24
+
 
 def compute_class_weights_dict(y: np.ndarray) -> dict[int, float]:
     counts = np.bincount(y, minlength=3).astype(np.float64)
@@ -115,7 +119,6 @@ def run_gradient_checks() -> list[dict[str, Any]]:
         checks.append(res)
         print(f"  {act:11s} | rel_err={res['relative_error']:.2e} | max_abs={res['max_abs_error']:.2e} | passed={res['passed']}")
 
-    # Combined L1 + L2 + Inverted Dropout check
     dnn_reg = ScratchDNN(
         input_dim=5,
         hidden_layers=[6, 4],
@@ -143,13 +146,13 @@ def run_eda(yt_clean: pd.DataFrame, comb_clean: pd.DataFrame) -> dict[str, Any]:
     plot_class_distribution(
         yt_clean,
         PLOTS_DIR / "eda_youtube_class_distribution.png",
-        title="YouTube Hinglish Comments: Class Distribution (n=3,170)",
+        title=f"YouTube Hinglish Comments: Class Distribution (n={len(yt_clean):,})",
         group_col=None,
     )
     plot_class_distribution(
         comb_clean,
         PLOTS_DIR / "eda_combined_class_distribution.png",
-        title="Class Distribution Across All Three Core Datasets (n=8,665)",
+        title=f"Class Distribution Across All Three Core Datasets (n={len(comb_clean):,})",
         group_col="source_dataset",
     )
     plot_text_length_distribution(
@@ -159,7 +162,6 @@ def run_eda(yt_clean: pd.DataFrame, comb_clean: pd.DataFrame) -> dict[str, Any]:
     )
     plot_script_distribution(comb_clean, PLOTS_DIR / "eda_script_distribution.png")
 
-    # Top words per sentiment (YouTube Hinglish)
     top_words_rows = []
     for cls in CLASS_NAMES:
         texts = yt_clean.loc[yt_clean["sentiment"] == cls, "cleaned_text"].astype(str)
@@ -168,11 +170,10 @@ def run_eda(yt_clean: pd.DataFrame, comb_clean: pd.DataFrame) -> dict[str, Any]:
             top_words_rows.append({"sentiment": cls, "rank": rank, "token": w, "count": freq})
     pd.DataFrame(top_words_rows).to_csv(TABLES_DIR / "top_words_youtube_by_sentiment.csv", index=False, encoding="utf-8")
 
-    # Emoji distribution (YouTube Hinglish)
     emoji_rows = []
-    all_emojis = Counter()
+    all_emojis: Counter[str] = Counter()
     for cls in CLASS_NAMES:
-        em_cnt = Counter()
+        em_cnt: Counter[str] = Counter()
         for t in yt_clean.loc[yt_clean["sentiment"] == cls, "original_text"]:
             ems = extract_emojis(t)
             em_cnt.update(ems)
@@ -181,7 +182,6 @@ def run_eda(yt_clean: pd.DataFrame, comb_clean: pd.DataFrame) -> dict[str, Any]:
             emoji_rows.append({"sentiment": cls, "emoji": em, "count": c})
     pd.DataFrame(emoji_rows).to_csv(TABLES_DIR / "top_emojis_youtube.csv", index=False, encoding="utf-8")
 
-    # Summary stats table
     eda_summary = {
         "youtube_hinglish": {
             "rows": int(len(yt_clean)),
@@ -207,20 +207,48 @@ def run_eda(yt_clean: pd.DataFrame, comb_clean: pd.DataFrame) -> dict[str, Any]:
     return eda_summary
 
 
-def run_feature_ablation(
+def run_preprocessing_and_feature_ablation(
     tr: pd.DataFrame,
     va: pd.DataFrame,
     te: pd.DataFrame,
-) -> tuple[pd.DataFrame, dict[str, Any]]:
-    print("\n[3/8] Running feature extraction, selection & dimensionality reduction ablation (YouTube)...")
-    texts_tr = tr["cleaned_text"].astype(str).tolist()
-    texts_va = va["cleaned_text"].astype(str).tolist()
-    texts_te = te["cleaned_text"].astype(str).tolist()
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, Any]]:
+    print("\n[3/8] Running validation-only preprocessing & feature ablations (YouTube)...")
     y_tr = tr["label_id"].to_numpy()
     y_va = va["label_id"].to_numpy()
 
+    # Preprocessing ablation STRICTLY on training -> validation split
+    prep_rows = []
+    for lbl, rm_sw, keep_em, norm_hi, vec_kind in (
+        ("Default (norm + keep neg + emojis, W+C)", False, True, True, "tfidf_word_char"),
+        ("No Hinglish norm (keep neg + emojis, W+C)", False, True, False, "tfidf_word_char"),
+        ("Remove stopwords (keep neg + emojis, W+C)", True, True, True, "tfidf_word_char"),
+        ("Strip emojis (keep stopwords, W+C)", False, False, True, "tfidf_word_char"),
+        ("Default + Word-only TF-IDF (1,2)", False, True, True, "tfidf_word_ngram"),
+        ("Default + Char-only TF-IDF (3,5)", False, True, True, "tfidf_char"),
+    ):
+        tr_t = batch_clean_texts(tr["original_text"].tolist(), remove_stopwords=rm_sw, keep_emojis=keep_em, normalize_hinglish=norm_hi)
+        va_t = batch_clean_texts(va["original_text"].tolist(), remove_stopwords=rm_sw, keep_emojis=keep_em, normalize_hinglish=norm_hi)
+        v = build_vectorizer(vec_kind, max_features=12000, min_df=2)
+        clf = LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
+        clf.fit(v.fit_transform(tr_t), y_tr)
+        p = clf.predict(v.transform(va_t))
+        prep_rows.append({
+            "preprocessing_variant": lbl,
+            "val_acc": round(float(np.mean(p == y_va)), 4),
+            "val_macro_f1": round(float(f1_score(y_va, p, average="macro")), 4),
+        })
+    prep_df = pd.DataFrame(prep_rows)
+    prep_df.to_csv(TABLES_DIR / "preprocessing_ablation.csv", index=False)
+    print("  Preprocessing ablation (VALIDATION split):")
+    for _, r in prep_df.iterrows():
+        print(f"    {r['preprocessing_variant']:44s} | val_acc={r['val_acc']:.4f} | val_F1={r['val_macro_f1']:.4f}")
+
+    # Feature representation, selection & DR comparison on validation split
+    texts_tr = tr["cleaned_text"].astype(str).tolist()
+    texts_va = va["cleaned_text"].astype(str).tolist()
+    texts_te = te["cleaned_text"].astype(str).tolist()
+
     rows = []
-    # Vectorizer representations probed with identical LogisticRegression
     for kind, label in (
         ("bow_word", "BoW Word (1,1)"),
         ("bow_word_ngram", "BoW Word (1,2)"),
@@ -246,7 +274,6 @@ def run_feature_ablation(
             "probe_train_sec": round(tt, 4),
         })
 
-    # Feature selection & DR on TF-IDF Word+Char
     base_vec = build_vectorizer("tfidf_word_char", max_features=12000, min_df=2)
     X_tr_wc = base_vec.fit_transform(texts_tr)
     X_va_wc = base_vec.transform(texts_va)
@@ -271,12 +298,10 @@ def run_feature_ablation(
             "probe_train_sec": round(tt, 4),
         })
 
-    # TruncatedSVD dense reductions (used for Scratch DNN)
     svd_cache = {}
     for n_comp in (150, 250):
         bundle, X_tr_d, X_va_d, X_te_d = apply_svd_reduction(X_tr_wc, X_va_wc, X_te_wc, n_components=n_comp, scale_output=True, seed=RANDOM_SEED)
-        svd_obj = bundle[0]
-        exp_var = float(np.sum(svd_obj.explained_variance_ratio_))
+        exp_var = float(np.sum(bundle[0].explained_variance_ratio_))
         clf = LogisticRegression(C=0.5, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
         t0 = time.perf_counter()
         clf.fit(X_tr_d, y_tr)
@@ -291,7 +316,6 @@ def run_feature_ablation(
         })
         svd_cache[n_comp] = (bundle, X_tr_d, X_va_d, X_te_d, exp_var)
 
-    # PCA on top of SVD-250
     _, X_tr_250, X_va_250, X_te_250, _ = svd_cache[250]
     pca_obj, X_tr_p, X_va_p, _ = apply_pca_reduction(X_tr_250, X_va_250, X_te_250, n_components=150, seed=RANDOM_SEED)
     clf = LogisticRegression(C=0.5, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
@@ -311,41 +335,45 @@ def run_feature_ablation(
     feat_df.to_csv(TABLES_DIR / "feature_extraction_ablation.csv", index=False)
     plot_feature_comparison(feat_df, PLOTS_DIR / "feature_extraction_comparison.png")
 
+    print("  Feature extraction ablation (VALIDATION split):")
     for _, r in feat_df.iterrows():
-        print(f"  {r['feature_config']:48s} | dim={r['n_features']:5d} | val_acc={r['val_accuracy']:.4f} | val_F1={r['val_macro_f1']:.4f}")
+        print(f"    {r['feature_config']:48s} | dim={r['n_features']:5d} | val_acc={r['val_accuracy']:.4f} | val_F1={r['val_macro_f1']:.4f}")
 
-    # Persist fitted transformers for downstream reuse & Streamlit app
+    # Persist fitted transformers for the Scratch DNN feature pipeline
     joblib.dump(base_vec, MODELS_DIR / "yt_tfidf_vectorizer.joblib")
     joblib.dump(svd_cache[250][0], MODELS_DIR / "yt_svd_scaler_250.joblib")
 
     bundle_250, X_tr_dnn, X_va_dnn, X_te_dnn, exp_var_250 = svd_cache[250]
     features = {
         "vec": base_vec,
-        "X_tr_sparse": X_tr_wc,
-        "X_va_sparse": X_va_wc,
-        "X_te_sparse": X_te_wc,
         "svd_bundle": bundle_250,
         "X_tr_dnn": X_tr_dnn,
         "X_va_dnn": X_va_dnn,
         "X_te_dnn": X_te_dnn,
         "svd_explained_variance": exp_var_250,
     }
-    return feat_df, features
+    return prep_df, feat_df, features
 
 
 def run_traditional_ml_benchmark(
-    X_tr, y_tr, X_te, y_te, prefix: str = "yt", verbose: bool = True
-) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
-    print(f"\n[4/8] Tuning & evaluating Traditional ML models ({prefix})...")
-    tuned = train_and_tune_traditional_models(X_tr, y_tr, cv_folds=5, scoring="f1_macro", seed=RANDOM_SEED, verbose=verbose)
+    texts_tr: list[str],
+    y_tr: np.ndarray,
+    texts_te: list[str],
+    y_te: np.ndarray,
+    prefix: str = "yt",
+) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any], str]:
+    print(f"\n[4/8] Tuning leakage-safe raw-text Traditional ML Pipelines ({prefix})...")
+    tuned = train_and_tune_text_pipelines(
+        texts_tr, y_tr, max_features=12000, min_df=2, cv_folds=5, scoring="f1_macro", seed=RANDOM_SEED, verbose=True
+    )
     metrics_list = []
     cms = {}
     best_estimators = {}
 
     for name, info in tuned.items():
-        est = info["estimator"]
-        best_estimators[name] = est
-        y_pred, y_proba, inf_t = timed_predict(est, X_te)
+        pipe = info["estimator"]
+        best_estimators[name] = pipe
+        y_pred, y_proba, inf_t = timed_predict(pipe, texts_te)
         m = compute_classification_metrics(
             y_te, y_pred, y_proba,
             training_time=info["training_time_sec"],
@@ -356,10 +384,13 @@ def run_traditional_ml_benchmark(
         m["best_params"] = str(info["best_params"])
         metrics_list.append(m)
         cms[name] = m["confusion_matrix"]
-        joblib.dump(est, MODELS_DIR / f"{prefix}_ml_{name.lower().replace(' ', '_')}.joblib")
-        print(f"    TEST {name:20s} | acc={m['accuracy']:.4f} | macro_F1={m['macro_f1']:.4f} | auc={m['roc_auc_ovr']} | inf={inf_t*1000:.2f}ms")
+        joblib.dump(pipe, MODELS_DIR / f"{prefix}_pipeline_{name.lower().replace(' ', '_')}.joblib")
+        print(f"    EVAL {name:20s} | CV_F1={m['cv_macro_f1']:.4f} | eval_acc={m['accuracy']:.4f} | eval_F1={m['macro_f1']:.4f} | auc={m['roc_auc_ovr']}")
 
-    return metrics_list, cms, best_estimators
+    # Model selection STRICTLY by mean CV Macro F1 on training data
+    best_ml_name = max(metrics_list, key=lambda r: r["cv_macro_f1"])["model"]
+    print(f"  ==> Selected best Traditional ML model via mean CV Macro F1 (train folds only): {best_ml_name}")
+    return metrics_list, cms, best_estimators, best_ml_name
 
 
 def run_scratch_dnn_experiments(
@@ -374,7 +405,6 @@ def run_scratch_dnn_experiments(
     input_dim = X_tr_d.shape[1]
     cw = compute_class_weights_dict(y_tr)
 
-    # Create ONE shared initial weight snapshot for fair controlled comparisons
     base_arch = [64, 32]
     ref_net = ScratchDNN(
         input_dim=input_dim,
@@ -386,15 +416,16 @@ def run_scratch_dnn_experiments(
     )
     init_w, init_b = ref_net.get_parameters()
 
-    # A. Controlled 6-Optimizer Comparison
-    print("  -- A. Six Optimizers Controlled Comparison (arch=[250,64,32,3], tanh, xavier, identical init) --")
+    # A. Controlled 6-Optimizer Comparison (FIXED LR POLICY = 0.001 for all 6, identical init weights!)
+    print(f"  -- A. Six Optimizers Controlled Comparison (arch=[250,64,32,3], tanh, xavier, FIXED lr={FIXED_OPTIMIZER_LR}) --")
+    print("     NOTE: Update budgets are inherently unequal (Batch GD=60, Mini-Batch=4,200, SGD=44,380).")
     opt_configs = [
-        ("batch_gd", "DNN – Batch GD", {"learning_rate": 0.1, "epochs": 60, "batch_size": None}),
-        ("sgd", "DNN – SGD", {"learning_rate": 0.002, "epochs": 20, "batch_size": 1}),
-        ("minibatch_gd", "DNN – Mini-Batch GD", {"learning_rate": 0.05, "epochs": 60, "batch_size": 32}),
-        ("momentum", "DNN – Momentum", {"learning_rate": 0.01, "epochs": 60, "batch_size": 32, "beta": 0.9}),
-        ("rmsprop", "DNN – RMSProp", {"learning_rate": 0.001, "epochs": 60, "batch_size": 32}),
-        ("adam", "DNN – Adam", {"learning_rate": 0.001, "epochs": 60, "batch_size": 32}),
+        ("batch_gd", "DNN – Batch GD", {"epochs": 60, "batch_size": None}),
+        ("sgd", "DNN – SGD", {"epochs": 20, "batch_size": 1}),
+        ("minibatch_gd", "DNN – Mini-Batch GD", {"epochs": 60, "batch_size": 32}),
+        ("momentum", "DNN – Momentum", {"epochs": 60, "batch_size": 32, "beta": 0.9}),
+        ("rmsprop", "DNN – RMSProp", {"epochs": 60, "batch_size": 32}),
+        ("adam", "DNN – Adam", {"epochs": 60, "batch_size": 32}),
     ]
     opt_histories: dict[str, dict[str, list[float]]] = {}
     opt_rows: list[dict[str, Any]] = []
@@ -409,12 +440,13 @@ def run_scratch_dnn_experiments(
             initialization="xavier",
             seed=RANDOM_SEED,
         )
-        dnn.set_parameters(init_w, init_b)  # IDENTICAL starting weights
-        extra = {k: v for k, v in cfg.items() if k not in ("learning_rate", "epochs", "batch_size")}
+        # Independent deep copies of identical initial weights for fair optimizer comparison
+        dnn.set_parameters([w.copy() for w in init_w], [b.copy() for b in init_b])
+        extra = {k: v for k, v in cfg.items() if k not in ("epochs", "batch_size")}
         hist = dnn.fit(
             X_tr_d, y_tr,
             optimizer=opt_key,
-            learning_rate=cfg["learning_rate"],
+            learning_rate=FIXED_OPTIMIZER_LR,
             epochs=cfg["epochs"],
             batch_size=cfg["batch_size"],
             X_val=X_va_d, y_val=y_va,
@@ -424,6 +456,13 @@ def run_scratch_dnn_experiments(
             **extra,
         )
         opt_histories[opt_key] = hist
+
+        # Validation selection metrics
+        val_pred = dnn.predict(X_va_d)
+        val_acc = float(np.mean(val_pred == y_va))
+        val_f1 = float(f1_score(y_va, val_pred, average="macro", zero_division=0))
+
+        # Evaluation metrics (logged for reporting only, never used to select optimizer)
         y_pred, y_proba, inf_t = timed_predict(dnn, X_te_d)
         m = compute_classification_metrics(
             y_te, y_pred, y_proba,
@@ -432,26 +471,35 @@ def run_scratch_dnn_experiments(
             model_name=display_name,
         )
         m["optimizer"] = opt_key
-        m["learning_rate"] = cfg["learning_rate"]
+        m["learning_rate"] = FIXED_OPTIMIZER_LR
         m["batch_size"] = len(X_tr_d) if opt_key == "batch_gd" else (1 if opt_key == "sgd" else cfg["batch_size"])
         m["epochs"] = cfg["epochs"]
         m["num_updates"] = dnn.total_updates
-        m["final_train_loss"] = round(hist["train_loss"][-1], 4)
+        m["val_accuracy"] = round(val_acc, 4)
+        m["val_macro_f1"] = round(val_f1, 4)
+        m["final_train_data_loss"] = round(hist["train_loss"][-1], 4)
+        m["final_train_objective_loss"] = round(hist["train_objective_loss"][-1], 4)
         m["final_val_loss"] = round(hist["val_loss"][-1], 4)
         m["min_val_loss"] = round(min(hist["val_loss"]), 4)
         m["loss_std_tail"] = round(float(np.std(hist["val_loss"][-5:])), 4)
         opt_test_metrics.append(m)
         opt_rows.append(m)
-        print(f"    {display_name:22s} | updates={dnn.total_updates:6d} | acc={m['accuracy']:.4f} | F1={m['macro_f1']:.4f} | min_vloss={m['min_val_loss']:.4f} | time={dnn.training_time:.2f}s")
+        print(
+            f"    {display_name:22s} | upd={dnn.total_updates:5d} | val_F1={val_f1:.4f} | "
+            f"eval_F1={m['macro_f1']:.4f} | min_vce={m['min_val_loss']:.4f} | t={dnn.training_time:.2f}s"
+        )
+
+    best_opt_row = max(opt_rows, key=lambda r: (r["val_macro_f1"], -r["min_val_loss"]))
+    best_opt_name = best_opt_row["model"]
+    print(f"  ==> Best optimizer selected via VALIDATION Macro F1: {best_opt_name} (val_F1={best_opt_row['val_macro_f1']:.4f})")
 
     pd.DataFrame(opt_rows).drop(columns=["confusion_matrix", "per_class"]).to_csv(TABLES_DIR / "optimizer_comparison.csv", index=False)
     plot_optimizer_comparison_mandatory(opt_histories, PLOTS_DIR / "mandatory_01_optimizer_comparison.png")
     plot_all_six_optimizers(opt_histories, PLOTS_DIR / "all_six_optimizers_comparison.png")
 
-    # B. Activation Function Comparison
+    # B. Activation Function Comparison (validation only)
     print("  -- B. Activation Function Comparison (Sigmoid, Tanh, ReLU, Leaky ReLU) --")
-    act_histories = {}
-    act_metrics = {}
+    act_histories, act_metrics = {}, {}
     for act in ("sigmoid", "tanh", "relu", "leaky_relu"):
         init_m = "xavier" if act in ("sigmoid", "tanh") else "he"
         dnn = ScratchDNN(input_dim=input_dim, hidden_layers=base_arch, output_dim=3, activation=act, initialization=init_m, seed=RANDOM_SEED)
@@ -465,12 +513,12 @@ def run_scratch_dnn_experiments(
             "training_time_sec": round(dnn.training_time, 4),
             "init": init_m,
         }
-        print(f"    {act:11s} (init={init_m:6s}) | val_acc={act_metrics[act]['accuracy']:.4f} | val_F1={act_metrics[act]['macro_f1']:.4f} | min_vloss={act_metrics[act]['best_val_loss']:.4f}")
+        print(f"    {act:11s} (init={init_m:6s}) | val_acc={act_metrics[act]['accuracy']:.4f} | val_F1={act_metrics[act]['macro_f1']:.4f} | min_vce={act_metrics[act]['best_val_loss']:.4f}")
     pd.DataFrame.from_dict(act_metrics, orient="index").reset_index(names="activation").to_csv(TABLES_DIR / "activation_comparison.csv", index=False)
     plot_activation_comparison(act_histories, act_metrics, PLOTS_DIR / "mandatory_03_activation_comparison.png")
 
-    # C. Weight Initialization Comparison
-    print("  -- C. Weight Initialization Comparison (Random, Xavier, He) --")
+    # C. Weight Initialization Comparison (validation only)
+    print("  -- C. Weight Initialization Comparison (Random, Xavier, He — ReLU + Adam) --")
     init_rows = []
     for init_m in ("random", "xavier", "he"):
         dnn = ScratchDNN(input_dim=input_dim, hidden_layers=base_arch, output_dim=3, activation="relu", initialization=init_m, seed=RANDOM_SEED)
@@ -483,39 +531,39 @@ def run_scratch_dnn_experiments(
             "min_val_loss": round(float(min(hist["val_loss"])), 4),
             "training_time_sec": round(dnn.training_time, 4),
         })
-        print(f"    {init_m:8s} | val_acc={init_rows[-1]['val_accuracy']:.4f} | val_F1={init_rows[-1]['val_macro_f1']:.4f} | min_vloss={init_rows[-1]['min_val_loss']:.4f}")
+        print(f"    {init_m:8s} | val_acc={init_rows[-1]['val_accuracy']:.4f} | val_F1={init_rows[-1]['val_macro_f1']:.4f} | min_vce={init_rows[-1]['min_val_loss']:.4f}")
     pd.DataFrame(init_rows).to_csv(TABLES_DIR / "initialization_comparison.csv", index=False)
 
-    # D. Learning Rate Sweep
-    print("  -- D. Learning Rate Sweep --")
+    # D. Learning Rate Sweep — genuine declared He init (BUG FIX: removed set_parameters overwrite!)
+    print("  -- D. Learning Rate Sweep (ReLU, genuine He init, Adam) --")
     lr_histories, lr_rows = {}, []
     for lr in (0.1, 0.01, 0.001, 0.0001):
         dnn = ScratchDNN(input_dim=input_dim, hidden_layers=base_arch, output_dim=3, activation="relu", initialization="he", seed=RANDOM_SEED)
-        dnn.set_parameters(init_w, init_b)
         hist = dnn.fit(X_tr_d, y_tr, optimizer="adam", learning_rate=lr, epochs=40, batch_size=32, X_val=X_va_d, y_val=y_va, class_weight=cw, seed=RANDOM_SEED)
         vp = dnn.predict(X_va_d)
         lr_histories[f"lr={lr}"] = hist
         lr_rows.append({
             "learning_rate": lr,
+            "initialization": "he",
             "val_accuracy": round(float(np.mean(vp == y_va)), 4),
             "val_macro_f1": round(float(f1_score(y_va, vp, average="macro")), 4),
             "min_val_loss": round(float(min(hist["val_loss"])), 4),
         })
     lr_df = pd.DataFrame(lr_rows)
     lr_df.to_csv(TABLES_DIR / "learning_rate_sweep.csv", index=False)
-    plot_simple_sweep(lr_histories, lr_df, "learning_rate", "Learning Rate Sweep (Adam, Scratch DNN)", PLOTS_DIR / "learning_rate_comparison.png")
+    plot_simple_sweep(lr_histories, lr_df, "learning_rate", "Learning Rate Sweep (Adam, ReLU, Genuine He Init)", PLOTS_DIR / "learning_rate_comparison.png")
 
-    # E. Batch Size Sweep
-    print("  -- E. Batch Size Sweep --")
+    # E. Batch Size Sweep — genuine declared He init (BUG FIX: removed set_parameters overwrite!)
+    print("  -- E. Batch Size Sweep (ReLU, genuine He init, Adam lr=0.001) --")
     bs_histories, bs_rows = {}, []
     for bs in (16, 32, 64, 128):
         dnn = ScratchDNN(input_dim=input_dim, hidden_layers=base_arch, output_dim=3, activation="relu", initialization="he", seed=RANDOM_SEED)
-        dnn.set_parameters(init_w, init_b)
         hist = dnn.fit(X_tr_d, y_tr, optimizer="adam", learning_rate=0.001, epochs=40, batch_size=bs, X_val=X_va_d, y_val=y_va, class_weight=cw, seed=RANDOM_SEED)
         vp = dnn.predict(X_va_d)
         bs_histories[f"bs={bs}"] = hist
         bs_rows.append({
             "batch_size": bs,
+            "initialization": "he",
             "num_updates": dnn.total_updates,
             "val_accuracy": round(float(np.mean(vp == y_va)), 4),
             "val_macro_f1": round(float(f1_score(y_va, vp, average="macro")), 4),
@@ -523,32 +571,65 @@ def run_scratch_dnn_experiments(
         })
     bs_df = pd.DataFrame(bs_rows)
     bs_df.to_csv(TABLES_DIR / "batch_size_sweep.csv", index=False)
-    plot_simple_sweep(bs_histories, bs_df, "batch_size", "Batch Size Sweep (Adam, Scratch DNN)", PLOTS_DIR / "batch_size_comparison.png")
+    plot_simple_sweep(bs_histories, bs_df, "batch_size", "Batch Size Sweep (Adam, ReLU, Genuine He Init)", PLOTS_DIR / "batch_size_comparison.png")
 
-    # F. Hyperparameter Tuning (Manual Random Search, 24 trials)
-    print("  -- F. Manual Random Search Hyperparameter Tuning (24 trials) --")
-    rs_records, rs_best, best_dnn_rs = run_random_search(
-        X_tr_d, y_tr, X_va_d, y_va,
-        n_trials=24,
-        seed=RANDOM_SEED,
-        early_stop_patience=10,
-        l2_lambda=0.05,
-        dropout_rate=0.2,
-        class_weight=cw,
-        verbose=True,
-    )
-    pd.DataFrame(rs_records).to_csv(TABLES_DIR / "dnn_random_search_results.csv", index=False)
-    save_json(rs_best, METRICS_DIR / "dnn_best_hyperparams.json")
+    # F. Validation-based L2, L1, and Dropout Sweeps (with corrected reg_samples=n_train!)
+    print("  -- F. Validation-based Regularization Sweeps (L2, L1, Dropout — corrected scaling) --")
+    reg_sweep_rows = []
+    for l2_val in L2_SWEEP_VALUES:
+        dnn = ScratchDNN(input_dim=input_dim, hidden_layers=[128, 64], output_dim=3, activation="relu", initialization="he", l2_lambda=l2_val, seed=RANDOM_SEED)
+        hist = dnn.fit(X_tr_d, y_tr, optimizer="adam", learning_rate=0.001, epochs=60, batch_size=32, X_val=X_va_d, y_val=y_va, class_weight=cw, seed=RANDOM_SEED)
+        tp, vp = dnn.predict(X_tr_d), dnn.predict(X_va_d)
+        reg_sweep_rows.append({
+            "family": "L2",
+            "value": l2_val,
+            "train_acc": round(float(np.mean(tp == y_tr)), 4),
+            "val_acc": round(float(np.mean(vp == y_va)), 4),
+            "train_val_gap": round(float(np.mean(tp == y_tr) - np.mean(vp == y_va)), 4),
+            "val_macro_f1": round(float(f1_score(y_va, vp, average="macro")), 4),
+            "min_val_loss": round(float(min(hist["val_loss"])), 4),
+        })
+    for l1_val in L1_SWEEP_VALUES:
+        dnn = ScratchDNN(input_dim=input_dim, hidden_layers=[128, 64], output_dim=3, activation="relu", initialization="he", l1_lambda=l1_val, seed=RANDOM_SEED)
+        hist = dnn.fit(X_tr_d, y_tr, optimizer="adam", learning_rate=0.001, epochs=60, batch_size=32, X_val=X_va_d, y_val=y_va, class_weight=cw, seed=RANDOM_SEED)
+        tp, vp = dnn.predict(X_tr_d), dnn.predict(X_va_d)
+        reg_sweep_rows.append({
+            "family": "L1",
+            "value": l1_val,
+            "train_acc": round(float(np.mean(tp == y_tr)), 4),
+            "val_acc": round(float(np.mean(vp == y_va)), 4),
+            "train_val_gap": round(float(np.mean(tp == y_tr) - np.mean(vp == y_va)), 4),
+            "val_macro_f1": round(float(f1_score(y_va, vp, average="macro")), 4),
+            "min_val_loss": round(float(min(hist["val_loss"])), 4),
+        })
+    for drop_val in DROPOUT_SWEEP_VALUES:
+        dnn = ScratchDNN(input_dim=input_dim, hidden_layers=[128, 64], output_dim=3, activation="relu", initialization="he", dropout_rate=drop_val, seed=RANDOM_SEED)
+        hist = dnn.fit(X_tr_d, y_tr, optimizer="adam", learning_rate=0.001, epochs=60, batch_size=32, X_val=X_va_d, y_val=y_va, class_weight=cw, seed=RANDOM_SEED)
+        tp, vp = dnn.predict(X_tr_d), dnn.predict(X_va_d)
+        reg_sweep_rows.append({
+            "family": "Dropout",
+            "value": drop_val,
+            "train_acc": round(float(np.mean(tp == y_tr)), 4),
+            "val_acc": round(float(np.mean(vp == y_va)), 4),
+            "train_val_gap": round(float(np.mean(tp == y_tr) - np.mean(vp == y_va)), 4),
+            "val_macro_f1": round(float(f1_score(y_va, vp, average="macro")), 4),
+            "min_val_loss": round(float(min(hist["val_loss"])), 4),
+        })
+    reg_sweep_df = pd.DataFrame(reg_sweep_rows)
+    reg_sweep_df.to_csv(TABLES_DIR / "regularization_sweeps.csv", index=False)
 
-    # G. Regularization Ablation (Unregularized vs L1 vs L2 vs Dropout vs Early Stopping vs Combined)
-    print("  -- G. Regularization Ablation Study --")
+    best_l2 = float(reg_sweep_df[reg_sweep_df["family"] == "L2"].sort_values(["val_macro_f1", "min_val_loss"], ascending=[False, True]).iloc[0]["value"])
+    best_l1 = float(reg_sweep_df[reg_sweep_df["family"] == "L1"].sort_values(["val_macro_f1", "min_val_loss"], ascending=[False, True]).iloc[0]["value"])
+    best_drop = float(reg_sweep_df[reg_sweep_df["family"] == "Dropout"].sort_values(["val_macro_f1", "min_val_loss"], ascending=[False, True]).iloc[0]["value"])
+    print(f"    Validation-selected best regularizers: L1={best_l1}, L2={best_l2}, Dropout={best_drop}")
+
     reg_specs = [
         ("None (Baseline)", {"l1_lambda": 0.0, "l2_lambda": 0.0, "dropout_rate": 0.0, "es": False}),
-        ("L1 (0.01)", {"l1_lambda": 0.01, "l2_lambda": 0.0, "dropout_rate": 0.0, "es": False}),
-        ("L2 (0.1)", {"l1_lambda": 0.0, "l2_lambda": 0.1, "dropout_rate": 0.0, "es": False}),
-        ("Dropout (0.3)", {"l1_lambda": 0.0, "l2_lambda": 0.0, "dropout_rate": 0.3, "es": False}),
+        (f"L1 ({best_l1:g})", {"l1_lambda": best_l1, "l2_lambda": 0.0, "dropout_rate": 0.0, "es": False}),
+        (f"L2 ({best_l2:g})", {"l1_lambda": 0.0, "l2_lambda": best_l2, "dropout_rate": 0.0, "es": False}),
+        (f"Dropout ({best_drop:g})", {"l1_lambda": 0.0, "l2_lambda": 0.0, "dropout_rate": best_drop, "es": False}),
         ("Early Stop", {"l1_lambda": 0.0, "l2_lambda": 0.0, "dropout_rate": 0.0, "es": True}),
-        ("L2 + Dropout + ES", {"l1_lambda": 0.0, "l2_lambda": 0.1, "dropout_rate": 0.3, "es": True}),
+        ("L2+Drop+ES", {"l1_lambda": 0.0, "l2_lambda": best_l2, "dropout_rate": best_drop, "es": True}),
     ]
     reg_rows, reg_histories = [], {}
     for label, rcfg in reg_specs:
@@ -575,9 +656,8 @@ def run_scratch_dnn_experiments(
             class_weight=cw,
             seed=RANDOM_SEED,
         )
-        tr_pred = dnn.predict(X_tr_d)
+        tr_acc = float(np.mean(dnn.predict(X_tr_d) == y_tr))
         va_pred = dnn.predict(X_va_d)
-        tr_acc = float(np.mean(tr_pred == y_tr))
         va_acc = float(np.mean(va_pred == y_va))
         va_f1 = float(f1_score(y_va, va_pred, average="macro"))
         reg_histories[label] = hist
@@ -591,42 +671,57 @@ def run_scratch_dnn_experiments(
             "epochs_run": len(hist["train_loss"]),
             "best_epoch": dnn.best_epoch,
         })
-        print(f"    {label:20s} | tr_acc={tr_acc:.4f} | val_acc={va_acc:.4f} | gap={tr_acc-va_acc:+.4f} | val_F1={va_f1:.4f}")
+        print(f"    {label:18s} | tr_acc={tr_acc:.4f} | val_acc={va_acc:.4f} | gap={tr_acc-va_acc:+.4f} | val_F1={va_f1:.4f} | min_vce={min(hist['val_loss']):.4f}")
     reg_df = pd.DataFrame(reg_rows)
     reg_df.to_csv(TABLES_DIR / "regularization_ablation.csv", index=False)
     plot_regularization_comparison(reg_df, reg_histories, PLOTS_DIR / "regularization_comparison.png")
-    # Mandatory Plot 2: Overfitting curve (unregularized baseline clearly shows train/val divergence!)
     plot_overfitting_curves(
         reg_histories["None (Baseline)"],
         PLOTS_DIR / "mandatory_02_overfitting_loss_curve.png",
-        title="Mandatory Plot 2: Overfitting Analysis (Unregularized DNN [250-128-64-3])",
+        title="Mandatory Plot 2: Overfitting Analysis (Unregularized DNN [250-128-64-3], Unweighted CE)",
     )
 
-    # Save & evaluate best tuned DNN on independent test set
+    # G. Limited Manual Random Search (includes L2 & dropout in search space!)
+    print(f"  -- G. Limited Random Search Hyperparameter Tuning ({RANDOM_SEARCH_TRIALS} trials, includes L2 & dropout) --")
+    rs_records, rs_best, best_dnn_rs = run_random_search(
+        X_tr_d, y_tr, X_va_d, y_va,
+        n_trials=RANDOM_SEARCH_TRIALS,
+        seed=RANDOM_SEED,
+        early_stop_patience=10,
+        class_weight=cw,
+        verbose=True,
+    )
+    pd.DataFrame(rs_records).to_csv(TABLES_DIR / "dnn_random_search_results.csv", index=False)
+    save_json(rs_best, METRICS_DIR / "dnn_best_hyperparams.json")
+
     y_pred_b, y_proba_b, inf_t_b = timed_predict(best_dnn_rs, X_te_d)
     best_dnn_test = compute_classification_metrics(
         y_te, y_pred_b, y_proba_b,
         training_time=best_dnn_rs.training_time,
         inference_time=inf_t_b,
-        model_name="DNN – Best Config",
+        model_name="DNN – Best Val Config",
     )
     best_dnn_test["config"] = rs_best
     best_dnn_rs.save(MODELS_DIR / "yt_best_dnn")
-    print(f"\n  ==> BEST TUNED SCRATCH DNN TEST: acc={best_dnn_test['accuracy']:.4f} | macro_F1={best_dnn_test['macro_f1']:.4f} | auc={best_dnn_test['roc_auc_ovr']}")
+    print(
+        f"\n  ==> BEST VAL-SELECTED SCRATCH DNN EVAL: acc={best_dnn_test['accuracy']:.4f} | "
+        f"macro_F1={best_dnn_test['macro_f1']:.4f} | auc={best_dnn_test['roc_auc_ovr']}"
+    )
 
-    # Also plot learning curve of best tuned regularized DNN
     plot_overfitting_curves(
         best_dnn_rs.history,
         PLOTS_DIR / "best_dnn_learning_curves.png",
-        title=f"Best Tuned Scratch DNN Learning Curves (layers={rs_best['hidden_layers']}, {rs_best['optimizer']}, {rs_best['activation']})",
+        title=f"Best Val-Selected DNN Learning Curves (layers={rs_best['hidden_layers']}, {rs_best['optimizer']}, l2={rs_best['l2_lambda']}, drop={rs_best['dropout_rate']})",
     )
 
     return {
         "optimizer_test_metrics": opt_test_metrics,
+        "best_optimizer_name": best_opt_name,
         "best_dnn_test_metrics": best_dnn_test,
         "best_dnn_model": best_dnn_rs,
         "activation_metrics": act_metrics,
         "reg_df": reg_df,
+        "best_regularizers": {"l1": best_l1, "l2": best_l2, "dropout": best_drop},
     }
 
 
@@ -638,12 +733,12 @@ def run_additional_research() -> dict[str, Any]:
     # 1. Video-level grouped split on YouTube Hinglish
     gtr = pd.read_csv(splits_dir / "youtube_group_train.csv")
     gte = pd.read_csv(splits_dir / "youtube_group_test.csv")
-    vec_g = build_vectorizer("tfidf_word_char", max_features=12000, min_df=2)
-    Xg_tr = vec_g.fit_transform(gtr["cleaned_text"].astype(str).tolist())
-    Xg_te = vec_g.transform(gte["cleaned_text"].astype(str).tolist())
-    lr_g = LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
-    lr_g.fit(Xg_tr, gtr["label_id"].to_numpy())
-    gp = lr_g.predict(Xg_te)
+    pipe_g = Pipeline([
+        ("tfidf", build_tfidf_word_char_union(12000, 2)),
+        ("model", LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)),
+    ])
+    pipe_g.fit(gtr["cleaned_text"].astype(str).tolist(), gtr["label_id"].to_numpy())
+    gp = pipe_g.predict(gte["cleaned_text"].astype(str).tolist())
     results["youtube_video_grouped_split"] = {
         "train_videos": int(gtr["video_id"].nunique()),
         "test_videos": int(gte["video_id"].nunique()),
@@ -653,7 +748,7 @@ def run_additional_research() -> dict[str, Any]:
         "lr_macro_f1": round(float(f1_score(gte["label_id"].to_numpy(), gp, average="macro")), 4),
     }
 
-    # 2. Individual dataset benchmarks (SentiHin-2500 & iam-tsr) + Combined (8,665 rows)
+    # 2. Individual dataset benchmarks + Combined Core (8,665 rows)
     ds_rows = []
     for ds_key, label in (
         ("youtube", "YouTube Hinglish (3,170)"),
@@ -664,31 +759,42 @@ def run_additional_research() -> dict[str, Any]:
         tr = pd.read_csv(splits_dir / f"{ds_key}_train.csv")
         va = pd.read_csv(splits_dir / f"{ds_key}_val.csv")
         te = pd.read_csv(splits_dir / f"{ds_key}_test.csv")
-        vec = build_vectorizer("tfidf_word_char", max_features=15000, min_df=2)
-        Xtr = vec.fit_transform(tr["cleaned_text"].astype(str).tolist())
-        Xva = vec.transform(va["cleaned_text"].astype(str).tolist())
-        Xte = vec.transform(te["cleaned_text"].astype(str).tolist())
+        tr_txt = tr["cleaned_text"].astype(str).tolist()
+        va_txt = va["cleaned_text"].astype(str).tolist()
+        te_txt = te["cleaned_text"].astype(str).tolist()
         ytr, yva, yte = tr["label_id"].to_numpy(), va["label_id"].to_numpy(), te["label_id"].to_numpy()
 
-        lr = LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
-        lr.fit(Xtr, ytr)
-        lr_p = lr.predict(Xte)
+        lr_pipe = Pipeline([
+            ("tfidf", build_tfidf_word_char_union(15000, 2)),
+            ("model", LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)),
+        ])
+        lr_pipe.fit(tr_txt, ytr)
+        lr_p = lr_pipe.predict(te_txt)
 
-        svm = LinearSVC(C=0.5, class_weight="balanced", random_state=RANDOM_SEED, max_iter=3000)
-        svm.fit(Xtr, ytr)
-        svm_p = svm.predict(Xte)
+        svm_pipe = Pipeline([
+            ("tfidf", build_tfidf_word_char_union(15000, 2)),
+            ("model", LinearSVC(C=0.5, class_weight="balanced", random_state=RANDOM_SEED, max_iter=3000)),
+        ])
+        svm_pipe.fit(tr_txt, ytr)
+        svm_p = svm_pipe.predict(te_txt)
 
-        # Save Combined models & Scratch DNN for multilingual Streamlit demo
         if ds_key == "combined":
+            joblib.dump(lr_pipe, MODELS_DIR / "combined_pipeline_logistic_regression.joblib")
+            cal_svm_pipe = Pipeline([
+                ("tfidf", build_tfidf_word_char_union(15000, 2)),
+                ("model", CalibratedClassifierCV(
+                    LinearSVC(C=0.5, class_weight="balanced", random_state=RANDOM_SEED, max_iter=3000),
+                    cv=3, method="sigmoid",
+                )),
+            ])
+            cal_svm_pipe.fit(tr_txt, ytr)
+            joblib.dump(cal_svm_pipe, MODELS_DIR / "combined_pipeline_svm.joblib")
+
+            vec = build_vectorizer("tfidf_word_char", max_features=15000, min_df=2)
+            Xtr = vec.fit_transform(tr_txt)
+            Xva = vec.transform(va_txt)
+            Xte = vec.transform(te_txt)
             joblib.dump(vec, MODELS_DIR / "combined_tfidf_vectorizer.joblib")
-            joblib.dump(lr, MODELS_DIR / "combined_ml_logistic_regression.joblib")
-            from sklearn.calibration import CalibratedClassifierCV
-            cal_svm = CalibratedClassifierCV(
-                LinearSVC(C=0.5, class_weight="balanced", random_state=RANDOM_SEED, max_iter=3000),
-                cv=3, method="sigmoid",
-            )
-            cal_svm.fit(Xtr, ytr)
-            joblib.dump(cal_svm, MODELS_DIR / "combined_ml_svm.joblib")
 
             svd_b, Xtr_d, Xva_d, Xte_d = apply_svd_reduction(Xtr, Xva, Xte, n_components=250, scale_output=True, seed=RANDOM_SEED)
             joblib.dump(svd_b, MODELS_DIR / "combined_svd_scaler_250.joblib")
@@ -699,20 +805,20 @@ def run_additional_research() -> dict[str, Any]:
                 output_dim=3,
                 activation="relu",
                 initialization="he",
-                dropout_rate=0.25,
-                l2_lambda=0.05,
+                dropout_rate=0.3,
+                l2_lambda=3.0,
                 seed=RANDOM_SEED,
             )
             es_c = EarlyStopping(patience=8, mode="min")
             comb_dnn.fit(Xtr_d, ytr, optimizer="adam", learning_rate=0.001, epochs=60, batch_size=64, X_val=Xva_d, y_val=yva, early_stopping=es_c, class_weight=cw_c, seed=RANDOM_SEED)
             comb_dnn.save(MODELS_DIR / "combined_best_dnn")
-            c_pred = comb_dnn.predict(Xte_d)
+            c_pred, c_proba, c_inf = timed_predict(comb_dnn, Xte_d)
             results["combined_scratch_dnn"] = compute_classification_metrics(
-                yte, c_pred, comb_dnn.predict_proba(Xte_d),
+                yte, c_pred, c_proba,
                 training_time=comb_dnn.training_time,
+                inference_time=c_inf,
                 model_name="Combined Scratch DNN",
             )
-            # Per-source breakdown inside Combined test set
             per_src = {}
             for src_name in te["source_dataset"].unique():
                 mask = (te["source_dataset"] == src_name).to_numpy()
@@ -738,33 +844,44 @@ def run_additional_research() -> dict[str, Any]:
     ds_df.to_csv(TABLES_DIR / "per_dataset_comparison.csv", index=False)
     print(ds_df.to_string(index=False))
 
-    # 3. Cross-domain generalization matrix
+    # 3. Cross-domain generalization (graceful handling when optional SentiMix files are absent!)
     yt_tr = pd.read_csv(splits_dir / "youtube_train.csv")
     yt_te = pd.read_csv(splits_dir / "youtube_test.csv")
     sh_tr = pd.read_csv(splits_dir / "sentihin_train.csv")
     sh_te = pd.read_csv(splits_dir / "sentihin_test.csv")
     iam_tr = pd.read_csv(splits_dir / "iam_tsr_train.csv")
     iam_te = pd.read_csv(splits_dir / "iam_tsr_test.csv")
-    sm_tr = pd.read_csv(EXTERNAL_TEST_DIR / "sentimix_2020_train_clean.csv")
-    sm_te = pd.read_csv(EXTERNAL_TEST_DIR / "sentimix_2020_test_clean.csv")
 
-    cross_pairs = [
-        ("YouTube Hinglish", yt_tr, "SemEval-2020 SentiMix (Twitter)", sm_te),
-        ("SemEval-2020 SentiMix (Twitter)", sm_tr, "YouTube Hinglish", yt_te),
+    cross_pairs: list[tuple[str, pd.DataFrame, str, pd.DataFrame]] = [
         ("SentiHin-2500 (Devanagari)", sh_tr, "iam-tsr Hindi (Devanagari)", iam_te),
         ("iam-tsr Hindi (Devanagari)", iam_tr, "SentiHin-2500 (Devanagari)", sh_te),
         ("SentiHin-2500 (Devanagari)", sh_tr, "YouTube Hinglish (Roman)", yt_te),
         ("YouTube Hinglish (Roman)", yt_tr, "SentiHin-2500 (Devanagari)", sh_te),
-        ("SemEval-2020 SentiMix (Twitter)", sm_tr, "SemEval-2020 SentiMix (in-domain)", sm_te),
     ]
+
+    sm_tr_path = EXTERNAL_TEST_DIR / "sentimix_2020_train_clean.csv"
+    sm_te_path = EXTERNAL_TEST_DIR / "sentimix_2020_test_clean.csv"
+    if sm_tr_path.exists() and sm_te_path.exists():
+        sm_tr = pd.read_csv(sm_tr_path)
+        sm_te = pd.read_csv(sm_te_path)
+        cross_pairs = [
+            ("YouTube Hinglish", yt_tr, "SemEval-2020 SentiMix (Twitter)", sm_te),
+            ("SemEval-2020 SentiMix (Twitter)", sm_tr, "YouTube Hinglish", yt_te),
+            ("SemEval-2020 SentiMix (Twitter)", sm_tr, "SemEval-2020 SentiMix (in-domain)", sm_te),
+        ] + cross_pairs
+        results["sentimix_experiment_status"] = "executed"
+    else:
+        print("  [WARN] Optional SemEval-2020 SentiMix clean CSVs not found; skipping SentiMix cross-domain pairs.")
+        results["sentimix_experiment_status"] = "skipped_missing_files"
+
     cross_rows = []
     for tr_name, tr_df, te_name, te_df in cross_pairs:
-        vec = build_vectorizer("tfidf_word_char", max_features=15000, min_df=2)
-        Xtr = vec.fit_transform(tr_df["cleaned_text"].astype(str).tolist())
-        Xte = vec.transform(te_df["cleaned_text"].astype(str).tolist())
-        clf = LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
-        clf.fit(Xtr, tr_df["label_id"].to_numpy())
-        p = clf.predict(Xte)
+        pipe = Pipeline([
+            ("tfidf", build_tfidf_word_char_union(15000, 2)),
+            ("model", LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)),
+        ])
+        pipe.fit(tr_df["cleaned_text"].astype(str).tolist(), tr_df["label_id"].to_numpy())
+        p = pipe.predict(te_df["cleaned_text"].astype(str).tolist())
         yt_arr = te_df["label_id"].to_numpy()
         cross_rows.append({
             "train_domain": tr_name,
@@ -778,51 +895,28 @@ def run_additional_research() -> dict[str, Any]:
     print("\n  Cross-Domain Generalization:")
     print(cross_df.to_string(index=False))
 
-    # 4. Paired English vs Translated Hindi (same iam-tsr rows!)
-    from src.preprocessing import clean_text
-    vec_en = build_vectorizer("tfidf_word_char", max_features=12000, min_df=2)
-    X_en_tr = vec_en.fit_transform(iam_tr["eng_text"].astype(str).apply(clean_text).tolist())
-    X_en_te = vec_en.transform(iam_te["eng_text"].astype(str).apply(clean_text).tolist())
-    lr_en = LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
-    lr_en.fit(X_en_tr, iam_tr["label_id"].to_numpy())
-    en_p = lr_en.predict(X_en_te)
+    # 4. Paired English vs Translated Hindi (iam-tsr 3k sample)
+    en_pipe = Pipeline([
+        ("tfidf", build_tfidf_word_char_union(12000, 2)),
+        ("model", LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)),
+    ])
+    en_pipe.fit(iam_tr["eng_text"].astype(str).apply(clean_text).tolist(), iam_tr["label_id"].to_numpy())
+    en_p = en_pipe.predict(iam_te["eng_text"].astype(str).apply(clean_text).tolist())
 
-    vec_hi = build_vectorizer("tfidf_word_char", max_features=12000, min_df=2)
-    X_hi_tr = vec_hi.fit_transform(iam_tr["cleaned_text"].astype(str).tolist())
-    X_hi_te = vec_hi.transform(iam_te["cleaned_text"].astype(str).tolist())
-    lr_hi = LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
-    lr_hi.fit(X_hi_tr, iam_tr["label_id"].to_numpy())
-    hi_p = lr_hi.predict(X_hi_te)
+    hi_pipe = Pipeline([
+        ("tfidf", build_tfidf_word_char_union(12000, 2)),
+        ("model", LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)),
+    ])
+    hi_pipe.fit(iam_tr["cleaned_text"].astype(str).tolist(), iam_tr["label_id"].to_numpy())
+    hi_p = hi_pipe.predict(iam_te["cleaned_text"].astype(str).tolist())
 
     results["paired_english_vs_hindi"] = {
-        "dataset": "iam-tsr/hindi-sentiments (3,000 paired sample)",
+        "dataset": "iam-tsr/hindi-sentiments (2,999 paired clean sample)",
         "english_acc": round(float(np.mean(en_p == iam_te["label_id"].to_numpy())), 4),
         "english_macro_f1": round(float(f1_score(iam_te["label_id"].to_numpy(), en_p, average="macro")), 4),
         "hindi_acc": round(float(np.mean(hi_p == iam_te["label_id"].to_numpy())), 4),
         "hindi_macro_f1": round(float(f1_score(iam_te["label_id"].to_numpy(), hi_p, average="macro")), 4),
     }
-
-    # 5. Stopword & Emoji Ablation on YouTube Hinglish
-    from src.preprocessing import batch_clean_texts
-    yt_ablation = []
-    for lbl, rm_sw, keep_em in (
-        ("Default (keep negations + emojis)", False, True),
-        ("Remove stopwords (keep negations + emojis)", True, True),
-        ("Strip emojis (keep stopwords)", False, False),
-    ):
-        tr_t = batch_clean_texts(yt_tr["original_text"].tolist(), remove_stopwords=rm_sw, keep_emojis=keep_em)
-        te_t = batch_clean_texts(yt_te["original_text"].tolist(), remove_stopwords=rm_sw, keep_emojis=keep_em)
-        v = build_vectorizer("tfidf_word_char", max_features=12000, min_df=2)
-        clf = LogisticRegression(C=1.0, max_iter=1500, class_weight="balanced", random_state=RANDOM_SEED)
-        clf.fit(v.fit_transform(tr_t), yt_tr["label_id"].to_numpy())
-        p = clf.predict(v.transform(te_t))
-        yt_ablation.append({
-            "preprocessing_variant": lbl,
-            "test_acc": round(float(np.mean(p == yt_te["label_id"].to_numpy())), 4),
-            "test_macro_f1": round(float(f1_score(yt_te["label_id"].to_numpy(), p, average="macro")), 4),
-        })
-    pd.DataFrame(yt_ablation).to_csv(TABLES_DIR / "preprocessing_ablation.csv", index=False)
-    results["preprocessing_ablation"] = yt_ablation
 
     save_json(results, METRICS_DIR / "additional_research_results.json")
     return results
@@ -833,7 +927,6 @@ def main() -> int:
     set_global_seed(RANDOM_SEED)
     ensure_directories()
 
-    # Load pre-built processed datasets (rebuild if missing)
     splits_dir = PROCESSED_DATA_DIR / "splits"
     if not (splits_dir / "youtube_train.csv").exists():
         build_all_processed_datasets(seed=RANDOM_SEED)
@@ -844,30 +937,22 @@ def main() -> int:
     yt_va = pd.read_csv(splits_dir / "youtube_val.csv")
     yt_te = pd.read_csv(splits_dir / "youtube_test.csv")
 
-    # 1. Gradient check verification
     run_gradient_checks()
-
-    # 2. EDA
     run_eda(yt_clean, comb_clean)
+    _, _, feat = run_preprocessing_and_feature_ablation(yt_tr, yt_va, yt_te)
 
-    # 3. Feature extraction / selection / DR ablation
-    _, feat = run_feature_ablation(yt_tr, yt_va, yt_te)
-
-    # 4. Traditional ML benchmarks (YouTube Hinglish)
-    ml_metrics, ml_cms, ml_models = run_traditional_ml_benchmark(
-        feat["X_tr_sparse"], yt_tr["label_id"].to_numpy(),
-        feat["X_te_sparse"], yt_te["label_id"].to_numpy(),
+    ml_metrics, ml_cms, ml_models, best_ml_name = run_traditional_ml_benchmark(
+        yt_tr["cleaned_text"].astype(str).tolist(), yt_tr["label_id"].to_numpy(),
+        yt_te["cleaned_text"].astype(str).tolist(), yt_te["label_id"].to_numpy(),
         prefix="yt",
     )
 
-    # 5. Scratch NumPy DNN experiments (YouTube Hinglish)
     dnn_res = run_scratch_dnn_experiments(
         feat["X_tr_dnn"], yt_tr["label_id"].to_numpy(),
         feat["X_va_dnn"], yt_va["label_id"].to_numpy(),
         feat["X_te_dnn"], yt_te["label_id"].to_numpy(),
     )
 
-    # Combine all YouTube benchmark rows into master table
     all_rows = ml_metrics + dnn_res["optimizer_test_metrics"] + [dnn_res["best_dnn_test_metrics"]]
     compact_cols = [
         "model", "accuracy", "precision_macro", "recall_macro", "macro_f1",
@@ -877,7 +962,6 @@ def main() -> int:
     comp_df.to_csv(TABLES_DIR / "master_model_comparison_youtube.csv", index=False)
     save_json(all_rows, METRICS_DIR / "master_model_metrics_youtube.json")
 
-    # Mandatory Plot 4 & Training Time & Confusion Matrices
     plot_ml_vs_dnn(comp_df, PLOTS_DIR / "mandatory_04_ml_vs_dnn_comparison.png")
     plot_training_time(comp_df, PLOTS_DIR / "training_time_comparison.png")
 
@@ -887,29 +971,26 @@ def main() -> int:
         "Naive Bayes": ml_cms["Naive Bayes"],
         "Random Forest": ml_cms["Random Forest"],
         "DNN – Adam": next(r["confusion_matrix"] for r in dnn_res["optimizer_test_metrics"] if r["optimizer"] == "adam"),
-        "DNN – Best Config": dnn_res["best_dnn_test_metrics"]["confusion_matrix"],
+        "DNN – Best Val Config": dnn_res["best_dnn_test_metrics"]["confusion_matrix"],
     }
     plot_confusion_matrix_grid(cm_grid, PLOTS_DIR / "confusion_matrices_youtube.png")
 
-    # 6. Additional research
-    run_additional_research()
+    add_res = run_additional_research()
 
-    # 7. Error Analysis on actual misclassified YouTube test comments
-    print("\n[7/8] Running Error Analysis on actual misclassified test comments...")
-    best_ml_name = max(ml_metrics, key=lambda r: r["macro_f1"])["model"]
+    # Error analysis using CV-selected ML model (NEVER test-selected!)
+    print("\n[7/8] Running Error Analysis (CV-selected best ML & val-selected best DNN)...")
     best_ml = ml_models[best_ml_name]
-    ml_pred, ml_proba, _ = timed_predict(best_ml, feat["X_te_sparse"])
+    ml_pred, ml_proba, _ = timed_predict(best_ml, yt_te["cleaned_text"].astype(str).tolist())
     err_ml = build_error_analysis_df(yt_te, yt_te["label_id"].to_numpy(), ml_pred, ml_proba, ID_TO_LABEL, model_name=best_ml_name)
     err_ml.to_csv(ERROR_ANALYSIS_DIR / "errors_best_ml_youtube.csv", index=False, encoding="utf-8")
 
     best_dnn = dnn_res["best_dnn_model"]
     dnn_pred, dnn_proba, _ = timed_predict(best_dnn, feat["X_te_dnn"])
-    err_dnn = build_error_analysis_df(yt_te, yt_te["label_id"].to_numpy(), dnn_pred, dnn_proba, ID_TO_LABEL, model_name="DNN – Best Config")
+    err_dnn = build_error_analysis_df(yt_te, yt_te["label_id"].to_numpy(), dnn_pred, dnn_proba, ID_TO_LABEL, model_name="DNN – Best Val Config")
     err_dnn.to_csv(ERROR_ANALYSIS_DIR / "errors_best_dnn_youtube.csv", index=False, encoding="utf-8")
 
-    # Tag breakdown summary
     def summarize_tags(df_err: pd.DataFrame) -> dict[str, int]:
-        c = Counter()
+        c: Counter[str] = Counter()
         for t in df_err["error_tags"]:
             for part in str(t).split("; "):
                 c[part] += 1
@@ -917,9 +998,11 @@ def main() -> int:
 
     err_summary = {
         "best_ml_model": best_ml_name,
+        "best_ml_selection_criterion": "mean_cv_macro_f1_train_folds_only",
         "best_ml_error_count": int(len(err_ml)),
         "best_ml_error_rate": round(float(len(err_ml) / len(yt_te)), 4),
         "best_ml_tag_counts": summarize_tags(err_ml),
+        "best_dnn_selection_criterion": "val_macro_f1_then_min_val_ce",
         "best_dnn_error_count": int(len(err_dnn)),
         "best_dnn_error_rate": round(float(len(err_dnn) / len(yt_te)), 4),
         "best_dnn_tag_counts": summarize_tags(err_dnn),
@@ -927,11 +1010,27 @@ def main() -> int:
         "sample_dnn_errors": err_dnn[["original_text", "true_label", "pred_label", "pred_confidence", "error_tags"]].head(15).to_dict(orient="records"),
     }
     save_json(err_summary, ERROR_ANALYSIS_DIR / "error_analysis_summary.json")
-    print(f"  Best ML ({best_ml_name}) errors: {len(err_ml)}/{len(yt_te)} | Best DNN errors: {len(err_dnn)}/{len(yt_te)}")
 
-    print("\n[8/8] Master Comparison Table (YouTube Hinglish Test Set, n=476):")
+    run_meta = {
+        "completed_at_utc": datetime.now(timezone.utc).isoformat(),
+        "python_version": platform.python_version(),
+        "random_seed": RANDOM_SEED,
+        "fixed_optimizer_lr": FIXED_OPTIMIZER_LR,
+        "optimizer_selection_criterion": "val_macro_f1_then_min_val_loss",
+        "best_val_optimizer": dnn_res["best_optimizer_name"],
+        "best_cv_ml_model": best_ml_name,
+        "best_val_regularizers": dnn_res["best_regularizers"],
+        "random_search_trials": RANDOM_SEARCH_TRIALS,
+        "test_set_exposure_status": "development_exposed_exploratory",
+        "test_set_note": "youtube_test.csv (n=476) was examined in an earlier development session and is treated as exploratory rather than a statistically untouched final holdout.",
+        "sentimix_status": add_res.get("sentimix_experiment_status"),
+        "total_runtime_sec": round(time.perf_counter() - t_all, 2),
+    }
+    save_json(run_meta, METRICS_DIR / "run_metadata.json")
+
+    print("\n[8/8] Master Comparison Table (YouTube Hinglish Evaluation Split, n=476 — development-exposed):")
     print(comp_df.to_string(index=False))
-    print(f"\nALL EXPERIMENTS COMPLETED in {time.perf_counter() - t_all:.1f}s!")
+    print(f"\nALL EXPERIMENTS COMPLETED in {run_meta['total_runtime_sec']:.1f}s!")
     return 0
 
 

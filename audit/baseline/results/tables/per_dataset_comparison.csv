@@ -1,0 +1,5 @@
+dataset,train_n,test_n,lr_test_acc,lr_test_macro_f1,svm_test_acc,svm_test_macro_f1
+"YouTube Hinglish (3,170)",2219,476,0.6954,0.6799,0.687,0.6695
+"SentiHin-2500 (2,496)",1747,375,0.9387,0.9388,0.9467,0.946
+"iam-tsr Hindi Sample (2,999)",2099,450,0.5311,0.5316,0.5289,0.5297
+"Combined Core (8,665)",6065,1300,0.6923,0.6895,0.6954,0.6923

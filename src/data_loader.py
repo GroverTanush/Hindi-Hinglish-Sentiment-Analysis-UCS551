@@ -321,32 +321,80 @@ def build_all_processed_datasets(seed: int = RANDOM_SEED) -> dict[str, Any]:
         "splits": {"train": len(c_tr), "val": len(c_va), "test": len(c_te)},
     }
 
-    # 5. External Benchmark: SemEval-2020 Task 9 SentiMix Hinglish (Twitter domain)
-    sm_tr_raw, sm_dv_raw, sm_te_raw = load_sentimix_splits()
-    sm_tr, sm_tr_stats = preprocess_dataframe(sm_tr_raw, drop_duplicates=True, keep_emojis=True)
-    sm_te, sm_te_stats = preprocess_dataframe(sm_te_raw, drop_duplicates=True, keep_emojis=True)
-    sm_dv, sm_dv_stats = preprocess_dataframe(sm_dv_raw, drop_duplicates=True, keep_emojis=True)
+    # 5. External Benchmark (optional): SemEval-2020 Task 9 SentiMix Hinglish (Twitter domain)
+    sm_dir = RAW_DATA_DIR / "additional_sources" / "sentimix_2020"
+    sm_required = [
+        sm_dir / "train_14k_split_conll.txt",
+        sm_dir / "dev_3k_split_conll.txt",
+        sm_dir / "Hindi_test_unalbelled_conll_updated.txt",
+        sm_dir / "test_labels_hinglish.txt",
+    ]
+    sentimix_manifest_row: dict[str, Any]
+    if all(p.exists() for p in sm_required):
+        sm_tr_raw, sm_dv_raw, sm_te_raw = load_sentimix_splits()
+        sm_tr, sm_tr_stats = preprocess_dataframe(sm_tr_raw, drop_duplicates=True, keep_emojis=True)
+        sm_te, sm_te_stats = preprocess_dataframe(sm_te_raw, drop_duplicates=True, keep_emojis=True)
+        sm_dv, sm_dv_stats = preprocess_dataframe(sm_dv_raw, drop_duplicates=True, keep_emojis=True)
 
-    sm_tr = add_label_id(sm_tr)
-    sm_dv = add_label_id(sm_dv)
-    sm_te = add_label_id(sm_te)
+        sm_tr = add_label_id(sm_tr)
+        sm_dv = add_label_id(sm_dv)
+        sm_te = add_label_id(sm_te)
 
-    # Also ensure zero overlap between SentiMix test and YouTube clean
-    yt_keys = set(yt_clean["dedup_key"])
-    sm_te = sm_te[~sm_te["dedup_key"].isin(yt_keys)].reset_index(drop=True)
+        # Ensure zero overlap between SentiMix test and YouTube clean
+        yt_keys = set(yt_clean["dedup_key"])
+        sm_te = sm_te[~sm_te["dedup_key"].isin(yt_keys)].reset_index(drop=True)
 
-    sm_tr.to_csv(EXTERNAL_TEST_DIR / "sentimix_2020_train_clean.csv", index=False, encoding="utf-8")
-    sm_dv.to_csv(EXTERNAL_TEST_DIR / "sentimix_2020_dev_clean.csv", index=False, encoding="utf-8")
-    sm_te.to_csv(EXTERNAL_TEST_DIR / "sentimix_2020_test_clean.csv", index=False, encoding="utf-8")
+        sm_tr.to_csv(EXTERNAL_TEST_DIR / "sentimix_2020_train_clean.csv", index=False, encoding="utf-8")
+        sm_dv.to_csv(EXTERNAL_TEST_DIR / "sentimix_2020_dev_clean.csv", index=False, encoding="utf-8")
+        sm_te.to_csv(EXTERNAL_TEST_DIR / "sentimix_2020_test_clean.csv", index=False, encoding="utf-8")
 
-    summary["sentimix_2020_external"] = {
-        "train_clean": len(sm_tr),
-        "dev_clean": len(sm_dv),
-        "test_clean": len(sm_te),
-        "train_stats": sm_tr_stats,
-        "test_stats": sm_te_stats,
-        "test_class_distribution": sm_te["sentiment"].value_counts().to_dict(),
-    }
+        summary["sentimix_2020_external"] = {
+            "available": True,
+            "train_clean": len(sm_tr),
+            "dev_clean": len(sm_dv),
+            "test_clean": len(sm_te),
+            "train_stats": sm_tr_stats,
+            "test_stats": sm_te_stats,
+            "test_class_distribution": sm_te["sentiment"].value_counts().to_dict(),
+        }
+        sentimix_manifest_row = {
+            "dataset_id": "semeval2020_sentimix_hinglish",
+            "name": "SemEval-2020 Task 9 SentiMix Hinglish (RTT1 mirror)",
+            "source_url": "https://huggingface.co/datasets/RTT1/SentiMix",
+            "origin_type": "Real code-mixed tweets (Twitter domain)",
+            "language": "Hinglish (hi-en, Roman)",
+            "raw_rows": len(sm_tr_raw) + len(sm_dv_raw) + len(sm_te_raw),
+            "usable_rows": len(sm_tr) + len(sm_dv) + len(sm_te),
+            "duplicates_removed": sm_tr_stats["duplicates_removed"] + sm_dv_stats["duplicates_removed"] + sm_te_stats["duplicates_removed"],
+            "neg_count": int((sm_te["sentiment"] == "Negative").sum()),
+            "neu_count": int((sm_te["sentiment"] == "Neutral").sum()),
+            "pos_count": int((sm_te["sentiment"] == "Positive").sum()),
+            "license": "OpenRAIL (benchmark mirror)",
+            "redistributable": False,
+            "role": "External cross-domain evaluation (test counts shown)",
+        }
+    else:
+        print("  [WARN] Optional SemEval-2020 SentiMix files not found; skipping SentiMix processing.")
+        summary["sentimix_2020_external"] = {
+            "available": False,
+            "reason": "Optional external mirror files absent (download via data_collection/download_datasets.py)",
+        }
+        sentimix_manifest_row = {
+            "dataset_id": "semeval2020_sentimix_hinglish",
+            "name": "SemEval-2020 Task 9 SentiMix Hinglish (RTT1 mirror)",
+            "source_url": "https://huggingface.co/datasets/RTT1/SentiMix",
+            "origin_type": "Real code-mixed tweets (Twitter domain)",
+            "language": "Hinglish (hi-en, Roman)",
+            "raw_rows": 0,
+            "usable_rows": 0,
+            "duplicates_removed": 0,
+            "neg_count": 0,
+            "neu_count": 0,
+            "pos_count": 0,
+            "license": "OpenRAIL (benchmark mirror)",
+            "redistributable": False,
+            "role": "Skipped (files not present in this checkout)",
+        }
 
     # Save manifest CSV
     manifest_rows = [
@@ -398,22 +446,7 @@ def build_all_processed_datasets(seed: int = RANDOM_SEED) -> dict[str, Any]:
             "redistributable": True,
             "role": "Secondary Hindi dataset + paired EN/HI research",
         },
-        {
-            "dataset_id": "semeval2020_sentimix_hinglish",
-            "name": "SemEval-2020 Task 9 SentiMix Hinglish (RTT1 mirror)",
-            "source_url": "https://huggingface.co/datasets/RTT1/SentiMix",
-            "origin_type": "Real code-mixed tweets (Twitter domain)",
-            "language": "Hinglish (hi-en, Roman)",
-            "raw_rows": len(sm_tr_raw) + len(sm_dv_raw) + len(sm_te_raw),
-            "usable_rows": len(sm_tr) + len(sm_dv) + len(sm_te),
-            "duplicates_removed": sm_tr_stats["duplicates_removed"] + sm_dv_stats["duplicates_removed"] + sm_te_stats["duplicates_removed"],
-            "neg_count": int((sm_te["sentiment"] == "Negative").sum()),
-            "neu_count": int((sm_te["sentiment"] == "Neutral").sum()),
-            "pos_count": int((sm_te["sentiment"] == "Positive").sum()),
-            "license": "OpenRAIL (benchmark mirror)",
-            "redistributable": False,
-            "role": "External cross-domain evaluation (test counts shown)",
-        },
+        sentimix_manifest_row,
         {
             "dataset_id": "satyapal_hindi_sentiment_30k",
             "name": "Hindi-Sentiment-30K (satyapal2240)",

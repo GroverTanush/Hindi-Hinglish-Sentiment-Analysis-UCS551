@@ -1,0 +1,2 @@
+# Disable Git line-ending normalization on raw dataset files to preserve exact SHA-256 hashes
+data/raw/** -text

@@ -1,0 +1,19 @@
+{
+  "completed_at_utc": "2026-12-24T09:19:13.268694+00:00",
+  "python_version": "3.14.1",
+  "random_seed": 42,
+  "fixed_optimizer_lr": 0.001,
+  "optimizer_selection_criterion": "val_macro_f1_then_min_val_loss",
+  "best_val_optimizer": "DNN – Adam",
+  "best_cv_ml_model": "SVM",
+  "best_val_regularizers": {
+    "l1": 0.01,
+    "l2": 3.0,
+    "dropout": 0.5
+  },
+  "random_search_trials": 24,
+  "test_set_exposure_status": "development_exposed_exploratory",
+  "test_set_note": "youtube_test.csv (n=476) was examined in an earlier development session and is treated as exploratory rather than a statistically untouched final holdout.",
+  "sentimix_status": "executed",
+  "total_runtime_sec": 498.02
+}

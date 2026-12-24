@@ -1,0 +1,24 @@
+{
+  "trial": 2,
+  "hidden_layers": [
+    16
+  ],
+  "num_hidden_layers": 1,
+  "neurons_base": 16,
+  "activation": "leaky_relu",
+  "initialization": "he",
+  "optimizer": "rmsprop",
+  "learning_rate": 0.0001,
+  "batch_size": 64,
+  "epochs": 200,
+  "momentum_beta": null,
+  "val_macro_f1": 0.6515,
+  "val_accuracy": 0.6568,
+  "best_val_loss": 0.7942,
+  "final_train_loss": 0.4455,
+  "epochs_run": 136,
+  "best_epoch": 126,
+  "total_updates": 4760,
+  "training_time_sec": 1.2682,
+  "params_count": 4067
+}

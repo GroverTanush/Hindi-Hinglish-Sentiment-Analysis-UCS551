@@ -281,3 +281,156 @@ def test_traditional_ml_and_metrics_smoke():
     m = compute_classification_metrics(y, res["Logistic Regression"]["estimator"].predict(X), res["Logistic Regression"]["estimator"].predict_proba(X), model_name="LR")
     assert 0.0 <= m["accuracy"] <= 1.0
     assert m["roc_auc_ovr"] is not None
+
+
+# ---------------------------------------------------------------------------
+# Phase 1 Remediation Tests
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("l1_lam,l2_lam", [(0.0, 0.0), (0.3, 0.0), (0.0, 0.7), (0.2, 0.5)])
+def test_minibatch_weighted_gradient_equals_full_batch(l1_lam: float, l2_lam: float):
+    """Weighted average of mini-batch gradients (reg_samples=n_train) must equal full-batch gradient."""
+    rng = np.random.default_rng(1234)
+    n_train = 10  # uneven final mini-batch with batch_size=4 -> sizes [4, 4, 2]
+    X = rng.normal(0.0, 0.8, size=(n_train, 5))
+    y = np.array([0, 1, 2, 0, 2, 1, 1, 2, 0, 1])
+    y_oh = one_hot_encode(y, num_classes=3)
+
+    dnn = ScratchDNN(
+        input_dim=5,
+        hidden_layers=[6, 4],
+        output_dim=3,
+        activation="tanh",
+        initialization="xavier",
+        l1_lambda=l1_lam,
+        l2_lambda=l2_lam,
+        seed=55,
+    )
+    # Keep weights away from 0 so L1 sign() is unambiguous
+    for w in dnn.weights:
+        w[np.abs(w) < 0.05] = 0.1
+
+    include_reg = (l1_lam > 0.0) or (l2_lam > 0.0)
+
+    # Full-batch reference gradient
+    _, full_cache = dnn.forward(X, training=False)
+    dW_full, db_full = dnn.backward(
+        y_oh, full_cache, include_regularization=include_reg, reg_samples=n_train
+    )
+
+    # Accumulate batch-size-weighted average over mini-batches [4, 4, 2]
+    dW_acc = [np.zeros_like(w) for w in dnn.weights]
+    db_acc = [np.zeros_like(b) for b in dnn.biases]
+    batch_sizes = []
+    for start in range(0, n_train, 4):
+        end = min(start + 4, n_train)
+        bs = end - start
+        batch_sizes.append(bs)
+        _, b_cache = dnn.forward(X[start:end], training=False)
+        dW_b, db_b = dnn.backward(
+            y_oh[start:end], b_cache, include_regularization=include_reg, reg_samples=n_train
+        )
+        weight = bs / float(n_train)
+        for i in range(len(dW_acc)):
+            dW_acc[i] += weight * dW_b[i]
+            db_acc[i] += weight * db_b[i]
+
+    assert batch_sizes == [4, 4, 2]
+    for i in range(len(dW_full)):
+        assert np.allclose(dW_acc[i], dW_full[i], atol=1e-12, rtol=1e-10), f"dW mismatch at layer {i}"
+        assert np.allclose(db_acc[i], db_full[i], atol=1e-12, rtol=1e-10), f"db mismatch at layer {i}"
+
+
+def test_hindi_multilingual_tokenization():
+    import unicodedata
+
+    sample_hi = unicodedata.normalize("NFC", "बहुत बढ़िया")
+    vec = build_vectorizer("tfidf_word", max_features=100, min_df=1)
+    analyzer = vec.build_analyzer()
+    tokens = analyzer(sample_hi)
+    assert tokens == ["बहुत", "बढ़िया"], f"Unexpected Hindi tokens: {tokens}"
+
+    mixed = unicodedata.normalize("NFC", "यह वीडियो awesome है 🔥")
+    mixed_tokens = analyzer(mixed)
+    assert "वीडियो" in mixed_tokens
+    assert "awesome" in mixed_tokens
+    assert "🔥" in mixed_tokens
+    assert "यह" in mixed_tokens
+
+
+def test_comparable_train_and_val_loss_history():
+    """train_loss must be unweighted data-only CE (same definition as val_loss)."""
+    rng = np.random.default_rng(11)
+    X_tr = rng.normal(0.0, 1.0, size=(20, 4))
+    y_tr = np.array([0] * 12 + [1] * 4 + [2] * 4)  # imbalanced
+    X_va = rng.normal(0.0, 1.0, size=(9, 4))
+    y_va = np.array([0, 1, 2] * 3)
+    cw = {0: 0.5, 1: 1.5, 2: 1.5}
+
+    dnn = ScratchDNN(input_dim=4, hidden_layers=[6], output_dim=3, activation="tanh", initialization="xavier", l2_lambda=3.0, seed=11)
+    hist = dnn.fit(X_tr, y_tr, optimizer="adam", learning_rate=0.01, epochs=3, batch_size=10, X_val=X_va, y_val=y_va, class_weight=cw, seed=11)
+
+    assert "train_objective_loss" in hist
+    assert len(hist["train_objective_loss"]) == 3
+    assert len(hist["train_loss"]) == 3
+    assert len(hist["val_loss"]) == 3
+
+    # Verify last epoch train_loss equals exact unweighted data-only CE
+    probs_tr = dnn.predict_proba(X_tr)
+    expected_unweighted = categorical_cross_entropy(one_hot_encode(y_tr, 3), probs_tr)
+    assert np.isclose(hist["train_loss"][-1], expected_unweighted, atol=1e-12)
+    # With strong L2=3.0, objective loss must exceed unweighted data-only CE
+    assert hist["train_objective_loss"][-1] > hist["train_loss"][-1]
+
+
+def test_verify_downloads_cross_platform_and_traversal_guard(tmp_path: Path):
+    from data_collection.verify_downloads import resolve_safe_relative_path
+
+    # Windows-style backslash relative path resolves cleanly
+    p = resolve_safe_relative_path(tmp_path, r"data\raw\youtube_hinglish\file.csv")
+    assert p == (tmp_path / "data" / "raw" / "youtube_hinglish" / "file.csv").resolve()
+
+    # Path traversal and absolute paths rejected
+    for bad in ("../secret.txt", r"data\..\..\escape.txt", "/etc/passwd", r"C:\Windows\system32"):
+        with pytest.raises(ValueError):
+            resolve_safe_relative_path(tmp_path, bad)
+
+
+# ---------------------------------------------------------------------------
+# Phase 2 Leakage-Safety & Search-Space Tests
+# ---------------------------------------------------------------------------
+def test_text_pipeline_leakage_safe_and_raw_inference():
+    from src.traditional_models import train_and_tune_text_pipelines
+
+    texts = [
+        "bahut accha video hai mast",
+        "superb content loved it",
+        "bekar bakwas time waste",
+        "worst video hated it",
+        "normal video okay average",
+        "recipe mein jeera kab dale",
+        "awesome work bahut badhiya",
+        "terrible audio bakwas",
+        "information video hai",
+        "mast gana hai bhai",
+        "nahi accha laga bekar",
+        "theek thak normal",
+    ]
+    y = np.array([2, 2, 0, 0, 1, 1, 2, 0, 1, 2, 0, 1])
+    res = train_and_tune_text_pipelines(
+        texts, y, max_features=200, min_df=1, cv_folds=2, verbose=False, models_subset=["Naive Bayes", "Logistic Regression"]
+    )
+    pipe = res["Logistic Regression"]["estimator"]
+    # Complete Pipeline accepts raw text directly without external vectorizer fitting
+    preds = pipe.predict(["mast video", "bakwas content"])
+    probs = pipe.predict_proba(["mast video", "bakwas content"])
+    assert len(preds) == 2 and probs.shape == (2, 3)
+    assert np.allclose(probs.sum(axis=1), [1.0, 1.0])
+
+
+def test_random_search_space_includes_l2_and_dropout():
+    from src.hyperparameter_tuning import SEARCH_SPACE, sample_config
+
+    assert "l2_lambda" in SEARCH_SPACE and 3.0 in SEARCH_SPACE["l2_lambda"]
+    assert "dropout_rate" in SEARCH_SPACE and 0.3 in SEARCH_SPACE["dropout_rate"]
+    cfg = sample_config(np.random.default_rng(7))
+    assert "l2_lambda" in cfg and "dropout_rate" in cfg

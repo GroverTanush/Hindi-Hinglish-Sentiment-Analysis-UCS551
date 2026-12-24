@@ -1,0 +1,107 @@
+{
+  "youtube_video_grouped_split": {
+    "train_videos": 16,
+    "test_videos": 4,
+    "train_rows": 2626,
+    "test_rows": 306,
+    "lr_accuracy": 0.7222,
+    "lr_macro_f1": 0.6889
+  },
+  "combined_scratch_dnn": {
+    "model": "Combined Scratch DNN",
+    "accuracy": 0.6754,
+    "precision_macro": 0.6733,
+    "recall_macro": 0.6721,
+    "macro_f1": 0.6722,
+    "precision_weighted": 0.6789,
+    "recall_weighted": 0.6754,
+    "weighted_f1": 0.6767,
+    "roc_auc_ovr": 0.8554,
+    "training_time_sec": 5.8881,
+    "inference_time_sec": 0.0,
+    "confusion_matrix": [
+      [
+        337,
+        97,
+        56
+      ],
+      [
+        92,
+        230,
+        47
+      ],
+      [
+        61,
+        69,
+        311
+      ]
+    ],
+    "per_class": {
+      "Negative": {
+        "precision": 0.6878,
+        "recall": 0.6878,
+        "f1": 0.6878,
+        "support": 490
+      },
+      "Neutral": {
+        "precision": 0.5808,
+        "recall": 0.6233,
+        "f1": 0.6013,
+        "support": 369
+      },
+      "Positive": {
+        "precision": 0.7512,
+        "recall": 0.7052,
+        "f1": 0.7275,
+        "support": 441
+      }
+    }
+  },
+  "combined_per_source_test": {
+    "mlap_sentihin_2500": {
+      "n": 375,
+      "lr_acc": 0.9227,
+      "lr_macro_f1": 0.9211,
+      "dnn_acc": 0.9173,
+      "dnn_macro_f1": 0.9164
+    },
+    "shae2977_hinglish_youtube": {
+      "n": 475,
+      "lr_acc": 0.6611,
+      "lr_macro_f1": 0.6422,
+      "dnn_acc": 0.6337,
+      "dnn_macro_f1": 0.6096
+    },
+    "iam_tsr_hindi_sentiments": {
+      "n": 450,
+      "lr_acc": 0.5333,
+      "lr_macro_f1": 0.5339,
+      "dnn_acc": 0.5178,
+      "dnn_macro_f1": 0.5184
+    }
+  },
+  "paired_english_vs_hindi": {
+    "dataset": "iam-tsr/hindi-sentiments (3,000 paired sample)",
+    "english_acc": 0.5889,
+    "english_macro_f1": 0.5886,
+    "hindi_acc": 0.5311,
+    "hindi_macro_f1": 0.5316
+  },
+  "preprocessing_ablation": [
+    {
+      "preprocessing_variant": "Default (keep negations + emojis)",
+      "test_acc": 0.6933,
+      "test_macro_f1": 0.6776
+    },
+    {
+      "preprocessing_variant": "Remove stopwords (keep negations + emojis)",
+      "test_acc": 0.6807,
+      "test_macro_f1": 0.6639
+    },
+    {
+      "preprocessing_variant": "Strip emojis (keep stopwords)",
+      "test_acc": 0.6744,
+      "test_macro_f1": 0.6569
+    }
+  ]
+}
