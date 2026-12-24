@@ -1,0 +1,28 @@
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Submission archive (generated artifact)
+UCS551_Final_Submission.zip
+
+# Non-redistributable external mirror & rejected/overlapping raw datasets
+# (Reproducible via python data_collection/download_datasets.py)
+data/raw/additional_sources/
+data/external_test/
+
+# Oversized raw CSV (>50 MB) — cleaned 2,999-row sample & downloader are committed
+data/raw/hindi_sentiment/iam_tsr/indic_sentiment_data.csv
+
+# OS / editor metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+.vscode/
+.idea/

@@ -1,0 +1,654 @@
+{
+  "discovered_at_utc": "2026-12-24T08:05:32.869794+00:00",
+  "hf_candidates": [
+    {
+      "repo_id": "shae2977/hinglish-youtube-sentiments-dataset",
+      "accessible": true,
+      "status": "OK",
+      "author": "shae2977",
+      "downloads": 238,
+      "likes": 1,
+      "gated": false,
+      "license": "cc-by-4.0",
+      "card_license": "cc-by-4.0",
+      "language": [
+        "hi",
+        "en"
+      ],
+      "tags": [
+        "language:hi",
+        "language:en",
+        "license:cc-by-4.0",
+        "size_categories:1K<n<10K",
+        "format:csv",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us",
+        "hinglish",
+        "youtube",
+        "sentiment-analysis"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "yt_hinglish_comments_dataset.csv",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlicense: cc-by-4.0\nlanguage:\n- hi\n- en\ntags:\n- hinglish\n- youtube\n- sentiment-analysis\npretty_name: b\nsize_categories:\n- 1K<n<10K\n---\n# Hinglish YouTube Comments Sentiment Dataset\n\nA manually annotated dataset of 3,190 Hinglish YouTube comments for 3-class sentiment classification. Hinglish is the code-mixed Hindi-English language used by hundreds of millions of Indians online — written in Roman script, mixing Hindi and English words fluidly within the same sentence.\n\nThis dataset was created because no sufficiently large, cleanly annotated Hinglish sentiment dataset existed for YouTube comment data specifically.\n\n## Dataset details\n\n| Property | Value |\n|---|---|\n| Total samples | 3,190 |\n| Classes | Negative, Neutral, Positive |\n| Language | Hinglish (code-mixed Hindi-English, Roman script) |\n| Source | YouTube comments |\n| Domain | Indian general entertainment (Bollywood, music, comedy, cooking) |\n| Annotation tool | Label Studio |\n\n## Class distribution\n\n| Class | Count | Percentage |\n|---|---|---|\n| Negative | 1,427 | 44.73% |\n| Neutral | 770 | 24.14% |\n| Positive | 993 | 31.13% |\n\n\n## Data collection\n\n- Comments were scraped from YouTube videos in the Indian general entertainment space, including Bollywood, music, comedy, and cooking content.\n- Comments were filtered to include only those written primarily in Roman script Hinglish. Pure English and pure Devanagari Hindi comments were excluded.\n\n## Annotation\n\nAnnotation was done manually using [Label Studio](https://labelstud.io/). Each comment was labeled either Positive, Negative or Neutral.\n\n## Usage\n\n```python\nfrom datasets import load_dataset\n\ndataset = load_dataset(\"shae2977/hinglish-youtube-comments-dataset\")\n```\n\n## Related model\n\nA fine-tuned XLM-RoBERTa model trained on this dataset is available at:\n[shae2977/xlm-roberta-hinglish-sentiment-analysis](https://huggingface.co/shae2977/xlm-roberta-hinglish-sentiment-analysis)\n\n| Model | Weighted F1 |\n|---|---|\n| VADER (baseline) | 0.39 |\n| XLM-RoBERTa (fine-tuned on this dataset) | 0.67 |\n\n## Limitations\n\n- Annotated by a single annotator — no inter-annotator agreement score available\n- Domain is limited to general entertainment; may not generalize to sports, news, or politics\n- Neutral class is underrepresented and harder to classify consistently\n- No specific time period recorded for scraped comments\n\n## Author\n\nCreated by [shae2977](https://huggingface.co/shae2977)"
+    },
+    {
+      "repo_id": "shae2977/hinglish-youtube-comments-dataset",
+      "status": "HTTP 401",
+      "accessible": false
+    },
+    {
+      "repo_id": "MLap/SentiHin-2500",
+      "accessible": true,
+      "status": "OK",
+      "author": "MLap",
+      "downloads": 22,
+      "likes": 0,
+      "gated": false,
+      "license": "cc-by-4.0",
+      "card_license": "cc-by-4.0",
+      "language": [
+        "hi"
+      ],
+      "tags": [
+        "task_categories:text-classification",
+        "language:hi",
+        "license:cc-by-4.0",
+        "size_categories:1K<n<10K",
+        "format:csv",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us",
+        "sentiment",
+        "analysis",
+        "sentiment-analysis"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "train.csv",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlicense: cc-by-4.0\ntask_categories:\n- text-classification\nlanguage:\n- hi\ntags:\n- sentiment\n- analysis\n- sentiment-analysis\nsize_categories:\n- 1K<n<10K\n---\n\n\n![image/png](https://cdn-uploads.huggingface.co/production/uploads/656defea801ed9952ff38645/K0Yp0XuDRDNhrhoP9Up9o.png)\n\n\n## `SentiHin-2500` original Hindi sentiment analysis CSV dataset, consists of 2500 rows. \n\n> The CSV dataset is generated using `OpenAI's GPT4o` and `Claude 4 Sonnet` with a specific **prompt**. For more details, visit [project page on GitHub](https://github.com/gitgoap/LLM-Multilingual-check/tree/main/Task%202-Cross-Lingual%20Transfer/Hindi%20Sentiment%20Dataset%20Generation).\n\n#### All the 2500 rows of this CSV dataset are manually verified for correctness.\n\nIf you use SentiHin-2500 in your research or projects, please cite it as:\n\n```\n@dataset{sentiHin2025,\n  author       = {Aman Prakash},\n  title        = {SentiHin-2500},\n  year         = {2025},\n  publisher    = {HuggingFace},\n  version      = {1.0},\n  url          = {https://huggingface.co/datasets/MLap/SentiHin-2500},\n}\n\n```\n\nAvailable also at Kaggle: https://www.kaggle.com/datasets/goapgo/sentihin-2500"
+    },
+    {
+      "repo_id": "iam-tsr/hindi-sentiments",
+      "accessible": true,
+      "status": "OK",
+      "author": "iam-tsr",
+      "downloads": 88,
+      "likes": 0,
+      "gated": false,
+      "license": "mit",
+      "card_license": "mit",
+      "language": [
+        "hi"
+      ],
+      "tags": [
+        "task_categories:text-classification",
+        "language:hi",
+        "license:mit",
+        "size_categories:100K<n<1M",
+        "format:csv",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us",
+        "hindi",
+        "sentiment"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "indic_sentiment_data.csv",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlicense: mit\nlabel:\n  Neutral: 0\n  Positive: 1\n  Negative: 2\ntask_categories:\n- text-classification\nlanguage:\n- hi\ntags:\n- hindi\n- sentiment\n---\n\nlabel: {'Neutral': 0, 'Positive': 1, 'Negative': 2}"
+    },
+    {
+      "repo_id": "yj2773/hinglish11k-sentiment-analysis",
+      "status": "HTTP 401",
+      "accessible": false
+    },
+    {
+      "repo_id": "ai4bharat/IndicSentiment",
+      "accessible": true,
+      "status": "OK",
+      "author": "ai4bharat",
+      "downloads": 1542,
+      "likes": 10,
+      "gated": false,
+      "license": [
+        "language:as",
+        "language:bn",
+        "language:hi",
+        "language:kn",
+        "language:mr",
+        "language:ml",
+        "language:or",
+        "language:ta",
+        "language:te",
+        "language:ur",
+        "region:us"
+      ],
+      "card_license": null,
+      "language": [
+        "as",
+        "bn",
+        "hi",
+        "kn",
+        "mr",
+        "ml",
+        "or",
+        "ta",
+        "te",
+        "ur"
+      ],
+      "tags": [
+        "language:as",
+        "language:bn",
+        "language:hi",
+        "language:kn",
+        "language:mr",
+        "language:ml",
+        "language:or",
+        "language:ta",
+        "language:te",
+        "language:ur",
+        "region:us"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": ".gitignore",
+          "size": null
+        },
+        {
+          "rfilename": "IndicSentiment.py",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "data/compile.py",
+          "size": null
+        },
+        {
+          "rfilename": "data/metadata.tsv",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/as.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/bd.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/bn.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/gu.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/hi.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/kn.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/ml.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/mr.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/or.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/pa.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/ta.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/te.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/test/ur.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/as.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/bd.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/bn.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/gu.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/hi.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/kn.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/ml.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/mr.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/or.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/pa.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/ta.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/te.json",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation/ur.json",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlanguage:\n- as\n- bn\n- hi\n- kn\n- mr\n- ml\n- or\n- ta\n- te\n- ur\n---\n## Indic Sentiment Analysis\n\n## Description\nThe Indic Sentiment Analysis dataset contains reviews from various categories and sub-categories in multiple Indic languages. Each review is labeled with sentiment polarity (positive, negative, or neutral).\n\n### Dataset Structure\n\n  ## Data Fields\n\n  - CATEGORY: The broad category to which the review belongs.\n  - SUB-CATEGORY: The sub-category within the main category.\n  - PRODUCT: The specific product or service being reviewed.\n  - BRAND: The brand associated with the product or service.\n  - ASPECTS: Different aspects or features of the product or service being reviewed.\n  - ASPECT COMBO: Combinations of aspects that are discussed in the review.\n  - ENGLISH REVIEW: The review text in English.\n  - LABEL: The sentiment label assigned to the review (positive, negative, or neutral).\n  - INDIC REVIEW: The review text translated into various Indic languages.\n\n\n"
+    },
+    {
+      "repo_id": "Seethal/sentiment_analysis_generic_dataset",
+      "status": "HTTP 401",
+      "accessible": false
+    }
+  ],
+  "hf_search_hits": {
+    "hinglish sentiment": [
+      {
+        "id": "shae2977/hinglish-youtube-sentiments-dataset",
+        "downloads": 238,
+        "likes": 1,
+        "gated": false
+      },
+      {
+        "id": "airzipm/sentiment-dataset-en-hi-hinglish-v2",
+        "downloads": 53,
+        "likes": 0,
+        "gated": false
+      }
+    ],
+    "hindi sentiment": [
+      {
+        "id": "Abhishek4896/hindi-english-code-mixed-tweets-sentiment",
+        "downloads": 135,
+        "likes": 0,
+        "gated": false
+      },
+      {
+        "id": "iam-tsr/hindi-sentiments",
+        "downloads": 88,
+        "likes": 0,
+        "gated": false
+      },
+      {
+        "id": "Process-Venue/Movie_Review_Sentiment_Hindi",
+        "downloads": 79,
+        "likes": 0,
+        "gated": false
+      },
+      {
+        "id": "satyapal2240/Hindi-Sentiment-30K",
+        "downloads": 76,
+        "likes": 0,
+        "gated": false
+      },
+      {
+        "id": "OdiaGenAI/sentiment_analysis_hindi",
+        "downloads": 48,
+        "likes": 2,
+        "gated": false
+      },
+      {
+        "id": "mteb/sentiment_analysis_hindi",
+        "downloads": 48,
+        "likes": 0,
+        "gated": false
+      },
+      {
+        "id": "sepidmnorozy/Hindi_sentiment",
+        "downloads": 37,
+        "likes": 1,
+        "gated": false
+      },
+      {
+        "id": "AjStar101/adaption-hindi-english-sentiment",
+        "downloads": 16,
+        "likes": 0,
+        "gated": false
+      },
+      {
+        "id": "EmmadiVishnu/sentiment_analysis_hindi",
+        "downloads": 7,
+        "likes": 0,
+        "gated": false
+      }
+    ],
+    "sentimix": [
+      {
+        "id": "RTT1/SentiMix",
+        "downloads": 249,
+        "likes": 1,
+        "gated": false
+      }
+    ],
+    "hinglish youtube": [
+      {
+        "id": "shae2977/hinglish-youtube-sentiments-dataset",
+        "downloads": 238,
+        "likes": 1,
+        "gated": false
+      }
+    ]
+  },
+  "github_candidates": [
+    {
+      "repo": "DianaHoefels/SemEval-2020-Task-9",
+      "accessible": true,
+      "status": "OK",
+      "description": "SentiMix Hindi-English",
+      "license": null,
+      "stars": 0,
+      "default_branch": "master",
+      "top_contents": [
+        {
+          "name": "Bear_Hoefels_Manolescu_TueMix.pdf",
+          "type": "file",
+          "size": 124229
+        },
+        {
+          "name": "README.md",
+          "type": "file",
+          "size": 808
+        }
+      ]
+    },
+    {
+      "repo": "singhnivedita/SemEval2020-Task9",
+      "accessible": true,
+      "status": "OK",
+      "description": "Official submission to SemEval 2020 Task 9 SentiMix: Sentiment Analysis for Code-Mixed Social Media Text. System name: NITS-Hinglish. The task is to predict the sentiment of a given code-mixed tweet. The sentiment labels are positive, negative, or neutral, and the code-mixed languages will be English-Hindi. ",
+      "license": null,
+      "stars": 7,
+      "default_branch": "master",
+      "top_contents": [
+        {
+          "name": "Experiment Codes",
+          "type": "dir",
+          "size": 0
+        },
+        {
+          "name": "Fully Processed Datasets",
+          "type": "dir",
+          "size": 0
+        },
+        {
+          "name": "Images",
+          "type": "dir",
+          "size": 0
+        },
+        {
+          "name": "Pre Processing Code",
+          "type": "dir",
+          "size": 0
+        }
+      ]
+    },
+    {
+      "repo": "asking28/sentimix2020",
+      "accessible": true,
+      "status": "OK",
+      "description": "Sentimix SemEval",
+      "license": null,
+      "stars": 4,
+      "default_branch": "master",
+      "top_contents": [
+        {
+          "name": ".ipynb_checkpoints",
+          "type": "dir",
+          "size": 0
+        },
+        {
+          "name": "Offenseval",
+          "type": "dir",
+          "size": 0
+        },
+        {
+          "name": "README.md",
+          "type": "file",
+          "size": 2557
+        },
+        {
+          "name": "Sentimix",
+          "type": "dir",
+          "size": 0
+        }
+      ]
+    },
+    {
+      "repo": "vipul-khatana/Hinglish-Sentiment-Analysis",
+      "accessible": true,
+      "status": "OK",
+      "description": "In this project we work on the sentiment analysis of Hinglish tweets, which are the tweets written entirely in Latin script but containing slang words from English and Hindi. Hinglish is a very famous and an informal language of India.",
+      "license": "MIT",
+      "stars": 29,
+      "default_branch": "master",
+      "top_contents": [
+        {
+          "name": "HSWN.py",
+          "type": "file",
+          "size": 847
+        },
+        {
+          "name": "HSWN.txt",
+          "type": "file",
+          "size": 298349
+        },
+        {
+          "name": "LICENSE",
+          "type": "file",
+          "size": 1070
+        },
+        {
+          "name": "MF.py",
+          "type": "file",
+          "size": 754
+        },
+        {
+          "name": "README.md",
+          "type": "file",
+          "size": 5344
+        },
+        {
+          "name": "algo.py",
+          "type": "file",
+          "size": 843
+        },
+        {
+          "name": "cdacm-model",
+          "type": "dir",
+          "size": 0
+        },
+        {
+          "name": "cdacm-postagger.sh",
+          "type": "file",
+          "size": 173
+        },
+        {
+          "name": "hinglish.xlsx",
+          "type": "file",
+          "size": 6166
+        },
+        {
+          "name": "main.py",
+          "type": "file",
+          "size": 1921
+        },
+        {
+          "name": "moduleeng.py",
+          "type": "file",
+          "size": 1066
+        },
+        {
+          "name": "preprocess.py",
+          "type": "file",
+          "size": 559
+        },
+        {
+          "name": "stanford-postagger.jar",
+          "type": "file",
+          "size": 1505645
+        },
+        {
+          "name": "stopwords.txt",
+          "type": "file",
+          "size": 964
+        },
+        {
+          "name": "tag-request.sh",
+          "type": "file",
+          "size": 267
+        },
+        {
+          "name": "tagger.py",
+          "type": "file",
+          "size": 326
+        },
+        {
+          "name": "translate.py",
+          "type": "file",
+          "size": 224
+        }
+      ]
+    },
+    {
+      "repo": "nirantk/hindi2vec",
+      "accessible": true,
+      "status": "OK",
+      "description": "State-of-the-Art Language Modeling and Text Classification in Hindi Language",
+      "license": "MIT",
+      "stars": 217,
+      "default_branch": "master",
+      "top_contents": [
+        {
+          "name": ".gitignore",
+          "type": "file",
+          "size": 1183
+        },
+        {
+          "name": "Hindi-Language-Modeling.ipynb",
+          "type": "file",
+          "size": 80735
+        },
+        {
+          "name": "LICENSE",
+          "type": "file",
+          "size": 1063
+        },
+        {
+          "name": "README.md",
+          "type": "file",
+          "size": 2535
+        },
+        {
+          "name": "_config.yml",
+          "type": "file",
+          "size": 25
+        },
+        {
+          "name": "assets",
+          "type": "dir",
+          "size": 0
+        },
+        {
+          "name": "create_wikitext_stanfordnlp.py",
+          "type": "file",
+          "size": 5095
+        },
+        {
+          "name": "hiwiki_lm.ipynb",
+          "type": "file",
+          "size": 93177
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+initialization,val_accuracy,val_macro_f1,min_val_loss,training_time_sec
+random,0.6695,0.6603,0.8175,0.9267
+xavier,0.6379,0.6312,0.8527,0.9362
+he,0.6589,0.6492,0.8597,0.9281

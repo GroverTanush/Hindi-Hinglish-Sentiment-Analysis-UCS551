@@ -1,0 +1,5 @@
+activation,accuracy,macro_f1,best_val_loss,training_time_sec,init
+sigmoid,0.6463,0.6368,0.7877,1.1998,xavier
+tanh,0.6568,0.6398,0.8351,1.1969,xavier
+relu,0.6589,0.6495,0.8597,1.0283,he
+leaky_relu,0.6568,0.6483,0.8586,1.1089,he

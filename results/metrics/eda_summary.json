@@ -1,0 +1,78 @@
+{
+  "youtube_hinglish": {
+    "rows": 3170,
+    "mean_word_len": 15.25,
+    "median_word_len": 11.0,
+    "max_word_len": 279,
+    "mean_char_len": 72.08,
+    "pct_with_emoji": 43.34,
+    "unique_videos": 23,
+    "class_counts": {
+      "Negative": 1420,
+      "Positive": 983,
+      "Neutral": 767
+    },
+    "top_10_emojis": [
+      [
+        "😂",
+        1506
+      ],
+      [
+        "❤",
+        408
+      ],
+      [
+        "🤣",
+        228
+      ],
+      [
+        "😅",
+        204
+      ],
+      [
+        "😢",
+        178
+      ],
+      [
+        "🙏",
+        91
+      ],
+      [
+        "😊",
+        66
+      ],
+      [
+        "👎",
+        53
+      ],
+      [
+        "🎉",
+        48
+      ],
+      [
+        "🔥",
+        46
+      ]
+    ]
+  },
+  "combined_core": {
+    "rows": 8665,
+    "by_source": {
+      "shae2977_hinglish_youtube": 3170,
+      "iam_tsr_hindi_sentiments": 2999,
+      "mlap_sentihin_2500": 2496
+    },
+    "by_script": {
+      "Devanagari": 5419,
+      "Roman": 3172,
+      "Mixed": 74
+    },
+    "class_counts": {
+      "Negative": 3266,
+      "Positive": 2937,
+      "Neutral": 2462
+    },
+    "mean_word_len": 13.23,
+    "pct_with_emoji": 15.86
+  }
+}

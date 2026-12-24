@@ -1,0 +1,126 @@
+{
+  "youtube_hinglish": {
+    "cleaning_stats": {
+      "initial_rows": 3190,
+      "after_missing_drop": 3190,
+      "after_label_filter": 3190,
+      "after_empty_cleaned_drop": 3190,
+      "conflicting_label_keys": 1,
+      "duplicates_removed": 20,
+      "final_rows": 3170
+    },
+    "class_distribution": {
+      "Negative": 1420,
+      "Positive": 983,
+      "Neutral": 767
+    },
+    "splits": {
+      "train": 2219,
+      "val": 475,
+      "test": 476
+    },
+    "group_splits": {
+      "train": 2626,
+      "train_videos": 16,
+      "val": 238,
+      "val_videos": 3,
+      "test": 306,
+      "test_videos": 4
+    }
+  },
+  "sentihin_2500": {
+    "cleaning_stats": {
+      "initial_rows": 2500,
+      "after_missing_drop": 2500,
+      "after_label_filter": 2500,
+      "after_empty_cleaned_drop": 2500,
+      "conflicting_label_keys": 2,
+      "duplicates_removed": 4,
+      "final_rows": 2496
+    },
+    "class_distribution": {
+      "Positive": 955,
+      "Negative": 846,
+      "Neutral": 695
+    },
+    "splits": {
+      "train": 1747,
+      "val": 374,
+      "test": 375
+    }
+  },
+  "iam_tsr_hindi_sample": {
+    "full_raw_rows": 126640,
+    "cleaning_stats": {
+      "initial_rows": 3000,
+      "after_missing_drop": 3000,
+      "after_label_filter": 3000,
+      "after_empty_cleaned_drop": 3000,
+      "conflicting_label_keys": 0,
+      "duplicates_removed": 1,
+      "final_rows": 2999
+    },
+    "class_distribution": {
+      "Negative": 1000,
+      "Neutral": 1000,
+      "Positive": 999
+    },
+    "splits": {
+      "train": 2099,
+      "val": 450,
+      "test": 450
+    }
+  },
+  "combined_hindi_hinglish": {
+    "cross_dataset_duplicates_removed": 0,
+    "total_usable": 8665,
+    "by_source": {
+      "shae2977_hinglish_youtube": 3170,
+      "iam_tsr_hindi_sentiments": 2999,
+      "mlap_sentihin_2500": 2496
+    },
+    "class_distribution": {
+      "Negative": 3266,
+      "Positive": 2937,
+      "Neutral": 2462
+    },
+    "script_distribution": {
+      "Devanagari": 5419,
+      "Roman": 3172,
+      "Mixed": 74
+    },
+    "splits": {
+      "train": 6065,
+      "val": 1300,
+      "test": 1300
+    }
+  },
+  "sentimix_2020_external": {
+    "train_clean": 13679,
+    "dev_clean": 2987,
+    "test_clean": 2991,
+    "train_stats": {
+      "initial_rows": 14000,
+      "after_missing_drop": 14000,
+      "after_label_filter": 14000,
+      "after_empty_cleaned_drop": 14000,
+      "conflicting_label_keys": 80,
+      "duplicates_removed": 321,
+      "final_rows": 13679
+    },
+    "test_stats": {
+      "initial_rows": 3000,
+      "after_missing_drop": 3000,
+      "after_label_filter": 3000,
+      "after_empty_cleaned_drop": 3000,
+      "conflicting_label_keys": 2,
+      "duplicates_removed": 9,
+      "final_rows": 2991
+    },
+    "test_class_distribution": {
+      "Neutral": 1097,
+      "Positive": 997,
+      "Negative": 897
+    }
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "shae2977_hinglish_youtube": {
+    "name": "Hinglish YouTube Comments (shae2977)",
+    "file": "data\\raw\\youtube_hinglish\\yt_hinglish_comments_dataset.csv",
+    "rows": 3190,
+    "columns": [
+      "video_id",
+      "comment",
+      "likes",
+      "sentiment"
+    ],
+    "text_col_candidate": "comment",
+    "label_col_candidate": "sentiment",
+    "missing_values": {
+      "video_id": 0,
+      "comment": 0,
+      "likes": 0,
+      "sentiment": 0
+    },
+    "exact_text_duplicates": 9,
+    "normalized_text_duplicates": 19,
+    "label_distribution": {
+      "Negative": 1427,
+      "Positive": 993,
+      "Neutral": 770
+    },
+    "script_sample_distribution": {
+      "Roman": 3190
+    },
+    "sample_rows": [
+      {
+        "comment": "Mam sir namak h kaise bnega matar pulao 😢😮😅",
+        "sentiment": "Neutral"
+      },
+      {
+        "comment": "Jeera na dalne ka reason kya hai?",
+        "sentiment": "Neutral"
+      },
+      {
+        "comment": "Ma'am onion daal sakte hai ?????",
+        "sentiment": "Neutral"
+      },
+      {
+        "comment": "Wahh madam ji 😂",
+        "sentiment": "Positive"
+      },
+      {
+        "comment": "Mujhe bhi khana hai matar Pulao 😋",
+        "sentiment": "Neutral"
+      }
+    ]
+  },
+  "mlap_sentihin_2500": {
+    "name": "SentiHin-2500 (MLap)",
+    "file": "data\\raw\\hindi_sentiment\\sentihin_2500\\train.csv",
+    "rows": 2500,
+    "columns": [
+      "sentence",
+      "sentiment"
+    ],
+    "text_col_candidate": "sentence",
+    "label_col_candidate": "sentiment",
+    "missing_values": {
+      "sentence": 0,
+      "sentiment": 0
+    },
+    "exact_text_duplicates": 2,
+    "normalized_text_duplicates": 2,
+    "label_distribution": {
+      "positive": 955,
+      "negative": 848,
+      "neutral": 697
+    },
+    "script_sample_distribution": {
+      "Devanagari": 2500
+    },
+    "sample_rows": [
+      {
+        "sentence": "आज का मौसम बहुत सुहाना है।",
+        "sentiment": "positive"
+      },
+      {
+        "sentence": "मुझे यह खाना बिल्कुल पसंद नहीं आया।",
+        "sentiment": "negative"
+      },
+      {
+        "sentence": "मेरा इस विषय पर कोई राय नहीं है।",
+        "sentiment": "neutral"
+      },
+      {
+        "sentence": "आपकी मदद के लिए दिल से धन्यवाद।",
+        "sentiment": "positive"
+      },
+      {
+        "sentence": "यह अनुभव बेहद निराशाजनक रहा।",
+        "sentiment": "negative"
+      }
+    ]
+  },
+  "iam_tsr_hindi_sentiments": {
+    "name": "Hindi Sentiments (iam-tsr)",
+    "file": "data\\raw\\hindi_sentiment\\iam_tsr\\indic_sentiment_data.csv",
+    "rows": 126640,
+    "columns": [
+      "eng_text",
+      "label",
+      "hindi_text"
+    ],
+    "text_col_candidate": "hindi_text",
+    "label_col_candidate": "label",
+    "missing_values": {
+      "eng_text": 0,
+      "label": 0,
+      "hindi_text": 0
+    },
+    "exact_text_duplicates": 4208,
+    "normalized_text_duplicates": 4833,
+    "label_distribution": {
+      "0": 42325,
+      "2": 42252,
+      "1": 42063
+    },
+    "script_sample_distribution": {
+      "Devanagari": 4875,
+      "Mixed": 102,
+      "Roman": 13,
+      "Other": 10
+    },
+    "sample_rows": [
+      {
+        "hindi_text": "तटस्थ तेल क्या है? जो पक्षपाती हैं?",
+        "label": 0
+      },
+      {
+        "hindi_text": "कोई भी पैसा मुझे यह नकली अभिनय करने के लिए मजबूर नहीं करेगा।",
+        "label": 2
+      },
+      {
+        "hindi_text": "मैं एक हकलबेरी देखता हूँ",
+        "label": 0
+      },
+      {
+        "hindi_text": "मैं किसी भी तरह के ईयरबड्स नहीं पहन सकता",
+        "label": 0
+      },
+      {
+        "hindi_text": "मुझे लगता है कि इस दुनिया के सबसे सक्षम लोगों में से लगभग एक अरब अब रूस के बारे में तटस्थ हो गए हैं, आधुनिकता के अनुकूल अपनी समस्याओं के लिए धैर्य के साथ, एक दुश्मन के रूप में पुतिन के तहत रूस के बारे में। रूस बड़ा खो देगा।",
+        "label": 1
+      }
+    ]
+  },
+  "semeval2020_sentimix_hinglish": {
+    "train_rows": 14000,
+    "train_labels": {
+      "Neutral": 5264,
+      "Positive": 4634,
+      "Negative": 4102
+    },
+    "dev_rows": 3000,
+    "dev_labels": {
+      "Neutral": 1128,
+      "Positive": 982,
+      "Negative": 890
+    },
+    "test_rows": 3000,
+    "test_labels": {
+      "Neutral": 1100,
+      "Positive": 1000,
+      "Negative": 900
+    },
+    "sample_dev": [
+      {
+        "uid": "30258",
+        "text": "@ prahladspatel modi mantrimandal may samil honay par badhai narmaday har",
+        "sentiment": "Positive"
+      },
+      {
+        "uid": "16648",
+        "text": "@ bkunalraj @ TajinderBagga @ NikhilJakhar14 @ JammuPalchhin @ Shehla _ Rashid @ TajinderBagga Tu toh naamakool hai Mare h … https // t . co / P003zxqUtP",
+        "sentiment": "Negative"
+      },
+      {
+        "uid": "28511",
+        "text": "@ waglenikhil U saw caste and religion in them ... nation saw talent and trust in them !! .. problem is tum paida hi ulte hue the !!",
+        "sentiment": "Negative"
+      }
+    ]
+  },
+  "abhishek_hinglish_tweets": {
+    "name": "Hindi-English Code-Mixed Tweets (Abhishek4896)",
+    "file": "data\\raw\\additional_sources\\abhishek_tweets\\hindi_english_code_mixed_tweets_sentiment.csv",
+    "rows": 498,
+    "columns": [
+      "tweet",
+      "sentiment"
+    ],
+    "text_col_candidate": "tweet",
+    "label_col_candidate": "sentiment",
+    "missing_values": {
+      "tweet": 0,
+      "sentiment": 0
+    },
+    "exact_text_duplicates": 468,
+    "normalized_text_duplicates": 468,
+    "label_distribution": {
+      "positive": 166,
+      "negative": 166,
+      "neutral": 166
+    },
+    "script_sample_distribution": {
+      "Roman": 498
+    },
+    "sample_rows": [
+      {
+        "tweet": "Finally exam clear kar liya, khushi ke aansu!",
+        "sentiment": "positive"
+      },
+      {
+        "tweet": "Yaar kal ka match to full paisa vasool tha!",
+        "sentiment": "positive"
+      },
+      {
+        "tweet": "Yeh coffee bilkul thandi hai, bakwaas taste.",
+        "sentiment": "negative"
+      },
+      {
+        "tweet": "Dost call karega shayad, dekhte hain.",
+        "sentiment": "neutral"
+      },
+      {
+        "tweet": "Aaj mummy ne fav food banaya, dil khush ho gaya!",
+        "sentiment": "positive"
+      }
+    ]
+  },
+  "satyapal_hindi_sentiment_30k_train": {
+    "name": "Hindi-Sentiment-30K train (satyapal2240)",
+    "file": "data\\raw\\additional_sources\\hindi_sentiment_30k\\hindi_sentiment_train.csv",
+    "rows": 24000,
+    "columns": [
+      "hindi_text",
+      "label"
+    ],
+    "text_col_candidate": "hindi_text",
+    "label_col_candidate": "label",
+    "missing_values": {
+      "hindi_text": 0,
+      "label": 0
+    },
+    "exact_text_duplicates": 0,
+    "normalized_text_duplicates": 79,
+    "label_distribution": {
+      "0": 8000,
+      "1": 8000,
+      "2": 8000
+    },
+    "script_sample_distribution": {
+      "Devanagari": 4832,
+      "Mixed": 141,
+      "Roman": 17,
+      "Other": 10
+    },
+    "sample_rows": [
+      {
+        "hindi_text": "ज़ार बोंबा अब तक का सबसे बड़ा और सबसे शक्तिशाली परमाणु हथियार था जिसे बनाया और परीक्षण किया गया था. ज़ार बोंबा की उपज 50 मेगावाट टन थी, जो नागासाकी पर गिराए गए बम से 2,000 गुना अधिक शक्तिशाली है।",
+        "label": 0
+      },
+      {
+        "hindi_text": "क्या वह एक छाया थी?",
+        "label": 0
+      },
+      {
+        "hindi_text": "आप जानते हैं कि जब आपके ताज पर हीरे आपके सिर के लिए बहुत भारी होते हैं तो आपका जीवन खराब रहा है",
+        "label": 0
+      },
+      {
+        "hindi_text": "आप वर्तमान में किस कोड एडिटर और थीम का उपयोग कर रहे हैं?",
+        "label": 0
+      },
+      {
+        "hindi_text": "और वैसे भी क्लिंटन प्रेमी ओले बिल ने अंडाकार कार्यालय में सबसे अच्छे सिगार के साथ एक प्रशिक्षु को मारा लेकिन आप सभी द्वारा उनका उच्च सम्मान किया गया।",
+        "label": 0
+      }
+    ]
+  }
+}
