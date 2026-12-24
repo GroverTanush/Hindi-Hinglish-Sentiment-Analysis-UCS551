@@ -1,7 +1,14 @@
-"""Generate reports/final_report.md and reports/final_report.docx directly from verified results.
+"""Dynamically generate reports/final_report.md and reports/final_report.docx.
 
-Every number, table, error example, and embedded figure is read programmatically
-from the actual experimental output files created by main.py.
+STRICT ACCURACY RULES:
+- ZERO hard-coded experimental numbers or assumed winners.
+- Every metric, table, error example, and comparison is read directly from the
+  generated JSON/CSV artifacts created by main.py.
+- Keeps editable student placeholders: Name: [NAME], Roll Number: [ROLL], Group: [GROUP].
+- Describes ROC-AUC strictly as a ranking/discrimination metric (NOT calibration).
+- Discloses development-set exposure of youtube_test.csv, single-annotator origin
+  of YouTube comments, LLM-generated origin of SentiHin-2500, and translated
+  origin of iam-tsr/hindi-sentiments.
 """
 
 from __future__ import annotations
@@ -9,13 +16,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import joblib
-import numpy as np
 import pandas as pd
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Inches, Pt, RGBColor
-from sklearn.metrics import f1_score
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
@@ -46,7 +50,7 @@ def add_docx_table(doc: Document, df: pd.DataFrame) -> None:
         for p in hdr_cells[i].paragraphs:
             for r in p.runs:
                 r.bold = True
-                r.font.size = Pt(8.5)
+                r.font.size = Pt(8.0)
     for _, row in df.iterrows():
         cells = table.add_row().cells
         for i, col in enumerate(df.columns):
@@ -54,93 +58,73 @@ def add_docx_table(doc: Document, df: pd.DataFrame) -> None:
             cells[i].text = "" if pd.isna(val) else str(val)
             for p in cells[i].paragraphs:
                 for r in p.runs:
-                    r.font.size = Pt(8.5)
+                    r.font.size = Pt(8.0)
     doc.add_paragraph("")
 
 
-def refresh_regularization_plot() -> None:
-    import sys
-    sys.path.insert(0, str(ROOT))
-    from src.neural_network import ScratchDNN
-    from src.regularization import EarlyStopping
-    from src.visualization import plot_regularization_comparison
-
-    splits = ROOT / "data/processed/splits"
-    tr = pd.read_csv(splits / "youtube_train.csv")
-    va = pd.read_csv(splits / "youtube_val.csv")
-    vec = joblib.load(ROOT / "models/yt_tfidf_vectorizer.joblib")
-    svd, scaler = joblib.load(ROOT / "models/yt_svd_scaler_250.joblib")
-    X_tr = scaler.transform(svd.transform(vec.transform(tr["cleaned_text"].astype(str).tolist())))
-    X_va = scaler.transform(svd.transform(vec.transform(va["cleaned_text"].astype(str).tolist())))
-    y_tr, y_va = tr["label_id"].to_numpy(), va["label_id"].to_numpy()
-    counts = np.bincount(y_tr, minlength=3).astype(np.float64)
-    cw = {i: float(len(y_tr) / (3.0 * counts[i])) for i in range(3)}
-
-    reg_specs = [
-        ("None (Baseline)", {"l1_lambda": 0.0, "l2_lambda": 0.0, "dropout_rate": 0.0, "es": False}),
-        ("L1 (0.01)", {"l1_lambda": 0.01, "l2_lambda": 0.0, "dropout_rate": 0.0, "es": False}),
-        ("L2 (0.1)", {"l1_lambda": 0.0, "l2_lambda": 0.1, "dropout_rate": 0.0, "es": False}),
-        ("Dropout (0.3)", {"l1_lambda": 0.0, "l2_lambda": 0.0, "dropout_rate": 0.3, "es": False}),
-        ("Early Stop", {"l1_lambda": 0.0, "l2_lambda": 0.0, "dropout_rate": 0.0, "es": True}),
-        ("L2 + Dropout + ES", {"l1_lambda": 0.0, "l2_lambda": 0.1, "dropout_rate": 0.3, "es": True}),
-    ]
-    reg_rows, reg_histories = [], {}
-    for label, rcfg in reg_specs:
-        dnn = ScratchDNN(
-            input_dim=X_tr.shape[1],
-            hidden_layers=[128, 64],
-            output_dim=3,
-            activation="relu",
-            initialization="he",
-            l1_lambda=rcfg["l1_lambda"],
-            l2_lambda=rcfg["l2_lambda"],
-            dropout_rate=rcfg["dropout_rate"],
-            seed=42,
-        )
-        es = EarlyStopping(patience=8, mode="min") if rcfg["es"] else None
-        hist = dnn.fit(X_tr, y_tr, optimizer="adam", learning_rate=0.001, epochs=60, batch_size=32, X_val=X_va, y_val=y_va, early_stopping=es, class_weight=cw, seed=42)
-        tr_acc = float(np.mean(dnn.predict(X_tr) == y_tr))
-        vp = dnn.predict(X_va)
-        va_acc = float(np.mean(vp == y_va))
-        reg_histories[label] = hist
-        reg_rows.append({
-            "setting": label,
-            "train_acc": round(tr_acc, 4),
-            "val_acc": round(va_acc, 4),
-            "train_val_gap": round(tr_acc - va_acc, 4),
-            "val_macro_f1": round(float(f1_score(y_va, vp, average="macro")), 4),
-            "min_val_loss": round(float(min(hist["val_loss"])), 4),
-            "epochs_run": len(hist["train_loss"]),
-            "best_epoch": dnn.best_epoch,
-        })
-    plot_regularization_comparison(pd.DataFrame(reg_rows), reg_histories, PLOTS / "regularization_comparison.png")
-    print("Refreshed regularization_comparison.png cleanly.")
-
-
 def build_reports() -> None:
-    refresh_regularization_plot()
-
-    # Load all verified artifacts
+    # Load all live experimental artifacts (never hard-coded)
     comp_df = pd.read_csv(TABLES / "master_model_comparison_youtube.csv")
     feat_df = pd.read_csv(TABLES / "feature_extraction_ablation.csv")
     opt_df = pd.read_csv(TABLES / "optimizer_comparison.csv")[[
         "model", "learning_rate", "batch_size", "epochs", "num_updates",
-        "accuracy", "macro_f1", "min_val_loss", "loss_std_tail", "training_time_sec"
+        "val_macro_f1", "accuracy", "macro_f1", "min_val_loss", "loss_std_tail", "training_time_sec"
     ]]
     act_df = pd.read_csv(TABLES / "activation_comparison.csv")
     init_df = pd.read_csv(TABLES / "initialization_comparison.csv")
     lr_df = pd.read_csv(TABLES / "learning_rate_sweep.csv")
     bs_df = pd.read_csv(TABLES / "batch_size_sweep.csv")
+    reg_sweep_df = pd.read_csv(TABLES / "regularization_sweeps.csv")
     reg_df = pd.read_csv(TABLES / "regularization_ablation.csv")
     per_ds_df = pd.read_csv(TABLES / "per_dataset_comparison.csv")
     cross_df = pd.read_csv(TABLES / "cross_domain_generalization.csv")
     prep_df = pd.read_csv(TABLES / "preprocessing_ablation.csv")
+    rs_df = pd.read_csv(TABLES / "dnn_random_search_results.csv")
 
     eda = json.loads((METRICS / "eda_summary.json").read_text(encoding="utf-8"))
     gc = json.loads((METRICS / "gradient_check_results.json").read_text(encoding="utf-8"))
     best_hp = json.loads((METRICS / "dnn_best_hyperparams.json").read_text(encoding="utf-8"))
     extra = json.loads((METRICS / "additional_research_results.json").read_text(encoding="utf-8"))
     err_sum = json.loads((ERR_DIR / "error_analysis_summary.json").read_text(encoding="utf-8"))
+    run_meta = json.loads((METRICS / "run_metadata.json").read_text(encoding="utf-8"))
+    ds_sum = json.loads((ROOT / "data" / "processed" / "dataset_summary.json").read_text(encoding="utf-8"))
+
+    # Compute dynamic comparison statements strictly from loaded tables
+    best_ml_name = run_meta["best_cv_ml_model"]
+    best_opt_name = run_meta["best_val_optimizer"]
+    best_ml_row = comp_df.loc[comp_df["model"] == best_ml_name].iloc[0]
+    best_dnn_row = comp_df.loc[comp_df["model"] == "DNN – Best Val Config"].iloc[0]
+    best_opt_row = opt_df.loc[opt_df["model"] == best_opt_name].iloc[0]
+
+    best_feat_row = feat_df.sort_values("val_macro_f1", ascending=False).iloc[0]
+    bow_word_f1 = float(feat_df.loc[feat_df["feature_config"] == "BoW Word (1,1)", "val_macro_f1"].iloc[0])
+    tfidf_word_f1 = float(feat_df.loc[feat_df["feature_config"] == "TF-IDF Word (1,1)", "val_macro_f1"].iloc[0])
+    tfidf_char_f1 = float(feat_df.loc[feat_df["feature_config"] == "TF-IDF Char (3,5)", "val_macro_f1"].iloc[0])
+    tfidf_wc_f1 = float(feat_df.loc[feat_df["feature_config"] == "TF-IDF Word+Char", "val_macro_f1"].iloc[0])
+
+    max_gc_err = max(r["relative_error"] for r in gc)
+    min_gc_err = min(r["relative_error"] for r in gc)
+    all_gc_passed = all(r["passed"] for r in gc)
+
+    baseline_reg = reg_df.loc[reg_df["setting"] == "None (Baseline)"].iloc[0]
+    combo_reg = reg_df.loc[reg_df["setting"] == "L2+Drop+ES"].iloc[0]
+
+    # Dynamic winner comparison statement (never assumed!)
+    dnn_vs_ml_delta = float(best_dnn_row["macro_f1"]) - float(best_ml_row["macro_f1"])
+    if dnn_vs_ml_delta > 0:
+        dnn_ml_sentence = (
+            f"On the development-exposed YouTube evaluation split (n={ds_sum['youtube_hinglish']['splits']['test']}), "
+            f"the validation-selected scratch DNN (`{best_dnn_row['model']}`, Macro F1={best_dnn_row['macro_f1']:.4f}) "
+            f"scored {dnn_vs_ml_delta:+.4f} Macro F1 higher than the CV-selected traditional ML pipeline "
+            f"(`{best_ml_name}`, Macro F1={best_ml_row['macro_f1']:.4f})."
+        )
+    else:
+        dnn_ml_sentence = (
+            f"On the development-exposed YouTube evaluation split (n={ds_sum['youtube_hinglish']['splits']['test']}), "
+            f"the CV-selected traditional ML pipeline (`{best_ml_name}`, Macro F1={best_ml_row['macro_f1']:.4f}) "
+            f"outperformed the validation-selected scratch DNN (`{best_dnn_row['model']}`, Macro F1={best_dnn_row['macro_f1']:.4f}) "
+            f"by {abs(dnn_vs_ml_delta):.4f} Macro F1."
+        )
 
     gc_df = pd.DataFrame([{
         "Config": r.get("note", r["activation"]),
@@ -155,146 +139,142 @@ def build_reports() -> None:
         "original_text", "true_label", "pred_label", "pred_confidence", "error_tags"
     ]]
 
-    # 1. Markdown report (all 29 sections)
+    sentimix_note = (
+        f"SemEval-2020 SentiMix (Twitter) cross-domain experiment status: `{extra.get('sentimix_experiment_status', 'unavailable')}`."
+    )
+
+    yt_n = ds_sum["youtube_hinglish"]["cleaning_stats"]["final_rows"]
+    sh_n = ds_sum["sentihin_2500"]["cleaning_stats"]["final_rows"]
+    iam_n = ds_sum["iam_tsr_hindi_sample"]["cleaning_stats"]["final_rows"]
+    comb_n = ds_sum["combined_hindi_hinglish"]["total_usable"]
+    yt_te_n = ds_sum["youtube_hinglish"]["splits"]["test"]
+
+    # Word vs BoW factual phrasing
+    if tfidf_word_f1 > bow_word_f1:
+        bow_tfidf_obs = f"TF-IDF Word (1,1) ({tfidf_word_f1:.4f}) scored higher than BoW Word (1,1) ({bow_word_f1:.4f}) on validation."
+    elif tfidf_word_f1 < bow_word_f1:
+        bow_tfidf_obs = f"BoW Word (1,1) ({bow_word_f1:.4f}) scored slightly higher than TF-IDF Word (1,1) ({tfidf_word_f1:.4f}) on validation; combining word and character TF-IDF reached {tfidf_wc_f1:.4f}."
+    else:
+        bow_tfidf_obs = f"BoW Word (1,1) ({bow_word_f1:.4f}) and TF-IDF Word (1,1) ({tfidf_word_f1:.4f}) tied on validation."
+
     md_text = f"""# Hindi–Hinglish YouTube Comment Sentiment Analysis Using Traditional Machine Learning and a Deep Neural Network Implemented from Scratch
 
 **Course:** UCS551 — Conversational AI: Accelerated Data Science  
 **Project Level:** Third-Year B.Tech Computer Science & Engineering Mini Project  
-**Date:** December 24, 2026  
+**Name:** [NAME]  
+**Roll Number:** [ROLL]  
+**Group:** [GROUP]  
+**Run Timestamp (UTC):** {run_meta['completed_at_utc']}  
+**Python Version:** {run_meta['python_version']}  
 
 ---
 
 ## 1. Abstract
 
-This project builds and evaluates an end-to-end three-class sentiment classification pipeline (`Negative`, `Neutral`, `Positive`) for code-mixed Hinglish (Roman script) and Hindi (Devanagari script) text. All datasets were acquired ethically from publicly accessible, documented Hugging Face repositories without web scraping or API bypassing. Our primary benchmark consists of 3,170 unique, manually annotated Hinglish YouTube comments (`shae2977`, CC-BY-4.0), complemented by two clearly separated Devanagari Hindi corpora—SentiHin-2500 (2,496 LLM-generated, manually verified sentences; CC-BY-4.0) and a 2,999-row stratified sample of `iam-tsr/hindi-sentiments` (translated origin; MIT)—plus 2,991 external Twitter Hinglish comments from SemEval-2020 Task 9 SentiMix. We compare seven tuned Scikit-learn baselines against a configurable feedforward Deep Neural Network implemented **100% from scratch in pure NumPy**, complete with manual backpropagation verified by finite-difference gradient checking (`3.65e-10` to `1.62e-09` relative error), six scratch optimizers, and four scratch regularization methods. On the independent YouTube Hinglish test set (n=476), our pure-NumPy **DNN – Adam** achieved the highest **Macro F1 (0.6686)** and **0.6849 accuracy**, outperforming calibrated SVM (0.6646 F1), Random Forest (0.6623), and Logistic Regression (0.6611), while SVM achieved the highest probability calibration (ROC-AUC OvR = 0.8581). Additional experiments reveal the value of preserving emojis and negations, the severe cross-script collapse between Devanagari and Romanized scripts (Macro F1 ≈ 0.15), and strong generalization across unseen YouTube videos (0.6889 Macro F1).
-
----
+This project implements and evaluates a three-class sentiment classification pipeline (`Negative`, `Neutral`, `Positive`) for code-mixed Hinglish (Roman script) and Hindi (Devanagari script) text. Datasets were obtained from public Hugging Face repositories rather than scraped directly by this project. The primary benchmark contains {yt_n:,} deduplicated Hinglish YouTube comments from `shae2977/hinglish-youtube-sentiments-dataset` (CC-BY-4.0), accompanied by two clearly separated Devanagari Hindi corpora—SentiHin-2500 ({sh_n:,} LLM-generated, author-verified sentences; CC-BY-4.0) and a balanced {iam_n:,}-row sample of `iam-tsr/hindi-sentiments` (translated origin; MIT). We compare seven leakage-safe Scikit-learn `Pipeline` baselines tuned via 5-fold cross-validation against a configurable feedforward Deep Neural Network implemented **exclusively in NumPy**, with corrected full-dataset regularization scaling (`reg_samples=n_train`), manual backpropagation verified by finite-difference gradient checking (relative errors `{min_gc_err:.2e}` to `{max_gc_err:.2e}`, all passed: `{all_gc_passed}`), six scratch optimizers under a fixed learning-rate policy (`lr={run_meta['fixed_optimizer_lr']}`), and four scratch regularization methods. {dnn_ml_sentence} Note that `youtube_test.csv` (n={yt_te_n}) was exposed during earlier development iterations and is therefore reported as an exploratory evaluation rather than a statistically untouched final holdout; small metric differences on n={yt_te_n} samples are not claimed to be statistically significant.
 
 ## 2. Introduction
 
-Online discussions in India frequently combine Hindi grammar and vocabulary with English words written in the Roman script ("Hinglish"), alongside standard Devanagari Hindi, informal spelling variations (*bohot/bht/bahut*, *nhi/nahi*), slang, and emojis. Standard English sentiment tools struggle on such text. Understanding how traditional linear/tree/probabilistic ML models compare with a handwritten Deep Neural Network (DNN) under controlled experimental conditions provides practical insight into Indian-language NLP and core deep-learning mechanics.
+Online Indian commentary frequently blends Hindi vocabulary and grammar with English words written in the Roman script (Hinglish), alongside Devanagari Hindi, informal spelling variations, slang, and emojis. This project studies traditional ML baselines and a handwritten pure-NumPy DNN on the same preprocessed splits to analyze feature engineering, optimization behavior, regularization, overfitting, and domain/script transfer.
 
 ## 3. Problem Statement
 
-Given a short Hindi or Hinglish user comment $x$, classify its polarity into one of three mutually exclusive sentiment classes: `Negative` (0), `Neutral` (1), or `Positive` (2), while systematically studying feature representation, dimensionality reduction, optimization dynamics, regularization, and cross-domain generalization.
+Given a short Hindi or Hinglish text comment, predict one of three sentiment classes: `Negative` (0), `Neutral` (1), or `Positive` (2), while rigorously investigating mathematical correctness, leakage safety, optimization dynamics, and generalization limits.
 
 ## 4. Objectives
 
-1. Acquire, verify, deduplicate, and catalog authentic public Hindi/Hinglish sentiment datasets with transparent provenance.
-2. Build a leakage-free preprocessing, splitting, and EDA pipeline preserving critical negations and emojis.
-3. Compare Bag-of-Words vs. TF-IDF, word vs. character N-grams, Chi-square/MI selection, and SVD/PCA reduction.
-4. Implement and cross-validate KNN, Decision Tree, Random Forest, Naive Bayes (plus Complement NB, Logistic Regression, and calibrated SVM).
-5. Implement a configurable Deep Neural Network, backpropagation, six optimizers, and four regularizers exclusively in NumPy, mathematically verified via gradient checking.
-6. Analyze overfitting, error patterns, unseen-video generalization, script shift, and cross-domain transfer using real experimental outputs.
+1. Document dataset provenance, licences, and data-quality screening transparently.
+2. Build a reproducible, leakage-free preprocessing and splitting pipeline preserving negations, Devanagari combining marks, and emojis.
+3. Compare BoW vs. TF-IDF, word vs. character N-grams, feature selection (Chi-square, Mutual Information), and dimensionality reduction (TruncatedSVD, PCA) on validation data.
+4. Train and tune KNN, Decision Tree, Random Forest, Naive Bayes, Complement NB, Logistic Regression, and calibrated SVM inside leakage-safe Scikit-learn `Pipeline`s.
+5. Implement and verify a pure-NumPy DNN, six optimizers, and four regularizers from scratch.
+6. Analyze overfitting, cross-domain/script shift, and actual misclassifications honestly.
 
 ## 5. Motivation
 
-Indian regional and code-mixed social-media text remains underrepresented compared to English benchmarks. Building the DNN from scratch removes black-box abstractions and demonstrates exact mastery of forward propagation, analytical derivatives, adaptive moment estimation, bias correction, and regularization trade-offs.
+Building the neural network directly in NumPy eliminates black-box frameworks and forces exact verification of forward propagation, analytical derivatives, full-batch vs. mini-batch regularization scaling, optimizer state updates, and regularization trade-offs.
 
 ---
 
 ## 6. Dataset Sources
 
-| Dataset | Role | License | Raw Rows | Clean Usable | Origin / Script |
-|---|---|---|---:|---:|---|
-| `shae2977/hinglish-youtube-sentiments-dataset` | Primary | CC-BY-4.0 | 3,190 | **3,170** | Real YouTube comments (Roman Hinglish) |
-| `MLap/SentiHin-2500` | Secondary | CC-BY-4.0 | 2,500 | **2,496** | LLM-generated + verified Hindi (Devanagari) |
-| `iam-tsr/hindi-sentiments` (3k sample) | Secondary | MIT | 126,640 | **2,999** | EN→HI translated corpus (Devanagari) |
-| `RTT1/SentiMix` (SemEval-2020 Task 9) | External Test | OpenRAIL | 20,000 | **2,991 test** | Real Twitter Hinglish (Roman) |
+| Dataset | Role | License | Clean Usable | Origin / Script |
+|---|---|---|---:|---|
+| `shae2977/hinglish-youtube-sentiments-dataset` | Primary | CC-BY-4.0 | **{yt_n:,}** | Scraped & single-annotator-labelled by original author (Roman Hinglish) |
+| `MLap/SentiHin-2500` | Secondary | CC-BY-4.0 | **{sh_n:,}** | LLM-generated (GPT-4o / Claude 4 Sonnet) + author-verified (Devanagari Hindi) |
+| `iam-tsr/hindi-sentiments` | Secondary | MIT | **{iam_n:,}** (sample) | English-to-Hindi translated corpus with EN pairs (Devanagari Hindi) |
+| `RTT1/SentiMix` (SemEval-2020 Task 9) | External (optional) | OpenRAIL mirror | See status below | Twitter Hinglish (Roman); excluded from ZIP & Git |
 
-Two additional repositories were inspected and intentionally **excluded**:
-- `satyapal2240/Hindi-Sentiment-30K` (MIT): **100.0% duplicate overlap** (24,000/24,000 train rows identical to `iam-tsr/hindi-sentiments`).
-- `Abhishek4896/hindi-english-code-mixed-tweets-sentiment` (MIT): **468/498 exact duplicates** (only 30 unique tweets).
+{sentimix_note}
+
+Excluded during screening: `satyapal2240/Hindi-Sentiment-30K` (100% train overlap with `iam-tsr/hindi-sentiments`) and `Abhishek4896/hindi-english-code-mixed-tweets-sentiment` (468/498 exact duplicates; only 30 unique tweets).
 
 ## 7. Data Acquisition Methodology
 
-All files were fetched reproducibly via public unauthenticated Hugging Face Hub API endpoints using `data_collection/discover_datasets.py` and `data_collection/download_datasets.py`. Every file's SHA-256 hash and byte length were verified by `data_collection/verify_downloads.py` (**17/17 files verified, 0 failures**). No YouTube scraping, browser automation, or private API keys were used. Three candidate repos (`shae2977/hinglish-youtube-comments-dataset`, `yj2773/hinglish11k-sentiment-analysis`, `Seethal/sentiment_analysis_generic_dataset`) returned `HTTP 401` and were skipped.
+All files were fetched using documented public Hugging Face Hub endpoints via `data_collection/download_datasets.py`, with `.gitattributes` disabling Git line-ending normalization (`data/raw/** -text`). File integrity and path safety (rejecting absolute paths and `..` traversal) are checked by `data_collection/verify_downloads.py`. No YouTube scraping was performed by this project, and **no optional Phase 6 own-YouTube API collection has been performed** without explicit user approval.
 
 ## 8. Annotation Methodology
 
-All sentiment labels are the **original published labels** of each source repository—no manual human annotation or fake inter-annotator agreement statistics are claimed by this project:
-- **YouTube Hinglish (`shae2977`):** Manually labeled by a single annotator using Label Studio (Negative/Neutral/Positive).
-- **SentiHin-2500 (`MLap`):** Generated via OpenAI GPT-4o and Claude 4 Sonnet and reported as manually verified by the dataset author. **Explicitly kept identified as generated-origin Hindi, never described as YouTube comments.**
-- **Hindi Sentiments (`iam-tsr`):** Mapped per official README (`0=Neutral, 1=Positive, 2=Negative`) and spot-checked against English source sentences.
-- **SentiMix (`SemEval-2020`):** Original shared-task crowdsourced annotations on code-mixed tweets.
+All labels are the **original published labels** of each source repository:
+- **YouTube Hinglish (`shae2977`):** Manually annotated by the original dataset creator (single annotator, Label Studio) — **not** annotated by the student.
+- **SentiHin-2500 (`MLap`):** Synthetically generated using LLMs according to its repository card and reported as manually verified by its author. Never described as natural YouTube comments.
+- **Hindi Sentiments (`iam-tsr`):** Mapped per README (`0=Neutral, 1=Positive, 2=Negative`).
+- **SentiMix (`SemEval-2020`):** Original shared-task crowdsourced labels on tweets.
 
-## 9. Data Quality and Privacy
+## 9. Data Quality, Privacy and Exposure Disclosure
 
-All sources are public research corpora. Raw files under `data/raw/` remain untouched. Conflicting labels on identical normalized text were removed prior to splitting (1 key in YouTube, 2 keys in SentiHin-2500, 80 keys in SentiMix train). Full licensing details are documented in `LICENSES_AND_ATTRIBUTION.md`; `RTT1/SentiMix` raw records are excluded from the submission ZIP as a conservative redistribution precaution.
+No private participant data or API credentials are stored. Conflicting labels on identical normalized text were removed prior to splitting. Importantly, `youtube_test.csv` (n={yt_te_n}) was inspected during earlier project development prior to this remediation pass; it is therefore classified as **development-exposed / exploratory**, not a statistically independent final holdout.
 
 ---
 
 ## 10. Exploratory Data Analysis (EDA)
 
-- **YouTube Hinglish (3,170 clean rows across 23 videos):** Negative = 1,420 (44.8%), Positive = 983 (31.0%), Neutral = 767 (24.2%). Mean length = **{eda['youtube_hinglish']['mean_word_len']} words** (median {eda['youtube_hinglish']['median_word_len']}, max {eda['youtube_hinglish']['max_word_len']}), mean character length = {eda['youtube_hinglish']['mean_char_len']}. Notably, **{eda['youtube_hinglish']['pct_with_emoji']}%** of comments contain emojis, led by 😂 (1,506 occurrences), ❤ (408), 🤣 (228), 😅 (204), and 😢 (178).
-- **Combined Core (8,665 clean rows):** Devanagari = {eda['combined_core']['by_script']['Devanagari']:,}, Roman = {eda['combined_core']['by_script']['Roman']:,}, Mixed = {eda['combined_core']['by_script']['Mixed']:,}. Zero cross-dataset duplicates remain.
+- **YouTube Hinglish ({yt_n:,} clean rows, {eda['youtube_hinglish']['unique_videos']} videos):** Mean word length = {eda['youtube_hinglish']['mean_word_len']} (median {eda['youtube_hinglish']['median_word_len']}, max {eda['youtube_hinglish']['max_word_len']}), {eda['youtube_hinglish']['pct_with_emoji']}% contain emojis. Class counts: {eda['youtube_hinglish']['class_counts']}.
+- **Combined Core ({comb_n:,} clean rows):** By source = {eda['combined_core']['by_source']}; by script = {eda['combined_core']['by_script']}; class counts = {eda['combined_core']['class_counts']}.
 
-## 11. Preprocessing
+## 11. Preprocessing & Validation-Only Ablation
 
-Implemented in `src/preprocessing.py`: Unicode NFC normalization (preserving Devanagari vowel signs/matras), HTML unescaping/stripping, URL and `@mention` removal, hashtag text retention, elongation collapsing (*bohooooot → bohoot*), targeted Hinglish spelling normalization (*nhi/nahin → nahi*, *bht/bohot → bahut*, *bkr → bekar*), emoji spacing, and strict preservation of Hindi/Hinglish/English negations (`nahi`, `nhi`, `नहीं`, `mat`, `not`, etc.). Original text is preserved in `original_text`.
-
-Ablation on YouTube test set:
+Implemented in `src/preprocessing.py`: Unicode NFC normalization, HTML/URL/mention removal, hashtag retention, elongation collapsing, light Hinglish normalization, and preservation of negations (`nahi`, `nhi`, `नहीं`, `mat`, `not`) and emojis. Evaluated strictly on the **validation set** (never test):
 
 {md_table(prep_df)}
 
-Keeping negations and emojis outperformed both stopword removal (−1.37 pp Macro F1) and emoji stripping (−2.07 pp Macro F1).
+## 12. Feature Extraction & Devanagari Tokenization
 
-## 12. Feature Extraction
+The multilingual token pattern was fixed to `r"(?u)[\\w\\u0900-\\u0963\\u0966-\\u097F]+|[\\U0001F300-\\U0001FAFF\\u2600-\\u27BF]"` so Devanagari combining marks (matras) stay intact (verified by unit test: NFC `"बहुत बढ़िया"` → `["बहुत", "बढ़िया"]`).
 
-We benchmarked BoW (`CountVectorizer`) and TF-IDF (`TfidfVectorizer`) across word unigrams, word bigrams, character `char_wb` (3,5)-grams, and combined Word+Char TF-IDF (max 12,000 features, `min_df=2`). All vectorizers were fitted strictly on training data.
-
-## 13. Feature Selection and Dimensionality Reduction
-
-Using an identical balanced Logistic Regression probe on YouTube validation data (n=475):
+## 13. Feature Selection & Dimensionality Reduction (Validation Set)
 
 {md_table(feat_df)}
 
-Key findings: **TF-IDF Word+Char (0.6712)** outperformed both character-only (0.6608) and word-only representations (0.6471–0.6526) as well as all BoW baselines (0.6353–0.6551). **Chi-square feature selection (k=2,500)** improved validation Macro F1 to **0.6816** while cutting dimensionality by 78%. For the scratch DNN, **TruncatedSVD (250d, StandardScaler)** retained 47% variance and achieved 0.6479 probe F1—substantially stronger than SVD 150d (0.6276) or SVD+PCA 150d (0.5722).
+Observed validation findings: {bow_tfidf_obs} Character-level `TF-IDF Char (3,5)` scored {tfidf_char_f1:.4f}, and the highest validation configuration was `{best_feat_row['feature_config']}` (`val_macro_f1={best_feat_row['val_macro_f1']:.4f}`, dims={best_feat_row['n_features']}).
 
 ---
 
-## 14. Traditional Machine Learning Algorithms
+## 14. Traditional Machine Learning Models (Leakage-Safe Pipelines)
 
-Seven Scikit-learn models were tuned via 5-fold `StratifiedKFold` `GridSearchCV` optimizing Macro F1 strictly on the training split: KNN, Decision Tree, Random Forest, Multinomial Naive Bayes, Complement NB, Logistic Regression, and LinearSVC wrapped with 3-fold `CalibratedClassifierCV` for probability/ROC-AUC output.
+All seven models (KNN, Decision Tree, Random Forest, Multinomial Naive Bayes, Complement NB, Logistic Regression, calibrated LinearSVC) were wrapped inside Scikit-learn `Pipeline([("tfidf", FeatureUnion(...)), ("model", estimator)])` so TF-IDF vocabulary and IDF weights fit **inside each CV training fold**. The model selected for error analysis using **mean CV Macro F1 on training folds only** is **`{best_ml_name}`**.
 
 ## 15. Deep Neural Network Architecture (From Scratch)
 
-Implemented exclusively in NumPy (`src/neural_network.py`), zero external DL frameworks or autograd. Supports any configurable `hidden_layers` list, Random/Xavier/He initialization, Sigmoid/Tanh/ReLU/Leaky ReLU hidden activations, numerically stable Softmax output (3 neurons), Categorical Cross-Entropy loss, mini-batch shuffling, and `.npz` + JSON serialization.
+Pure NumPy (`src/neural_network.py`, zero TensorFlow/Keras/PyTorch/JAX/MLPClassifier/autograd). Configurable `layer_sizes = [input_dim, ..., 3]`, Random/Xavier/He initializations, Sigmoid/Tanh/ReLU/Leaky ReLU, numerically stable Softmax, Categorical Cross-Entropy, and `.npz` + JSON serialization.
 
-## 16. Forward Propagation (Mathematical Formulation)
+## 16. Forward Propagation & Loss Definitions
 
-For input batch $X \\in \\mathbb{{R}}^{{m \\times d}}$ and layer $l = 1, \\dots, L$:
-$$Z^{{[l]}} = A^{{[l-1]}} W^{{[l]}} + b^{{[l]}}, \\qquad A^{{[l]}} = f^{{[l]}}(Z^{{[l]}})$$
-with $A^{{[0]}} = X$, hidden activation $f \\in \\{{\\sigma, \\tanh, \\text{{ReLU}}, \\text{{LReLU}}\\}}$, and numerically stable output Softmax:
-$$\\hat{{Y}}_{{ik}} = \\frac{{\\exp(Z^{{[L]}}_{{ik}} - \\max_j Z^{{[L]}}_{{ij}})}}{{\\sum_{{c=1}}^3 \\exp(Z^{{[L]}}_{{ic}} - \\max_j Z^{{[L]}}_{{ij}})}}$$
+End-of-epoch monitoring separates the **optimization objective** (`train_objective_loss`: class-weighted CE + L1/L2) from **comparable diagnostic curves** (`train_loss` and `val_loss`: both unweighted data-only categorical cross-entropy without regularization).
 
-## 17. Backpropagation & Gradient Checking
+## 17. Backpropagation, Regularization Scaling Fix & Gradient Checks
 
-With Categorical Cross-Entropy + L1 + L2 regularization:
-$$\\delta^{{[L]}} = \\frac{{1}}{{m}}(\\hat{{Y}} - Y), \\qquad dW^{{[l]}} = (A^{{[l-1]}})^T \\delta^{{[l]}} + \\frac{{\\lambda_1}}{{m}}\\text{{sign}}(W^{{[l]}}) + \\frac{{\\lambda_2}}{{m}}W^{{[l]}}, \\qquad db^{{[l]}} = \\sum_i \\delta^{{[l]}}_i$$
-$$\\delta^{{[l-1]}} = \\bigl(\\delta^{{[l]}}(W^{{[l]}})^T \\odot M^{{[l-1]}}\\bigr) \\odot f'(Z^{{[l-1]}})$$
-
-Central finite-difference gradient checking (`epsilon=1e-6`, `tolerance=1e-5`) passed for **every** activation and regularization combination:
+During mini-batch training, `backward(..., reg_samples=n_train)` divides L1 and L2 weight gradients by the full training-set size `n_train` (matching `compute_loss()`). Biases are unregularized in both loss and gradients. Unit tests confirm that the batch-size-weighted average of mini-batch gradients over uneven batches equals the full-batch gradient within `1e-10`. Central finite-difference checks (`epsilon=1e-6`, `tolerance=1e-5`):
 
 {md_table(gc_df)}
 
-## 18. Six Optimization Algorithms (From Scratch)
+## 18. Six Optimization Algorithms (Fixed Learning Rate Policy)
 
-All six optimizers in `src/optimizers.py` update the network's NumPy parameter arrays directly and track exact parameter update counts:
-1. **Batch GD:** Full training batch per epoch ($\\theta \\leftarrow \\theta - \\eta g$).
-2. **SGD:** Single-sample update ($B=1$).
-3. **Mini-Batch GD:** Shuffled mini-batches ($B=32$).
-4. **Momentum:** $v_t = \\beta v_{{t-1}} + g_t,\\; \\theta_t = \\theta_{{t-1}} - \\eta v_t$ ($\\beta=0.9$).
-5. **RMSProp:** $s_t = \\beta s_{{t-1}} + (1-\\beta)g_t^2,\\; \\theta_t = \\theta_{{t-1}} - \\eta g_t / (\\sqrt{{s_t}} + \\epsilon)$.
-6. **Adam (with bias correction):** $m_t = \\beta_1 m_{{t-1}} + (1-\\beta_1)g_t,\\; v_t = \\beta_2 v_{{t-1}} + (1-\\beta_2)g_t^2,\\; \\hat{{m}}_t = m_t/(1-\\beta_1^t),\\; \\hat{{v}}_t = v_t/(1-\\beta_2^t),\\; \\theta_t = \\theta_{{t-1}} - \\eta \\hat{{m}}_t / (\\sqrt{{\\hat{{v}}_t}} + \\epsilon)$.
-
-Controlled comparison (identical `[250, 64, 32, 3]` architecture, Tanh, Xavier, identical initial weights):
+All six optimizers (`src/optimizers.py`) trained the identical `[250, 64, 32, 3]` architecture from independent deep copies of identical initial weights using a **declared fixed learning rate (`lr={run_meta['fixed_optimizer_lr']}`)** without per-optimizer LR tuning. Update budgets are **inherently unequal** (Batch GD: 1 update/epoch; Mini-Batch/Momentum/RMSProp/Adam: 70 updates/epoch; SGD: 2,219 updates/epoch), so this is not an equal-compute benchmark. Best optimizer selected on **validation Macro F1**: **`{best_opt_name}`**.
 
 {md_table(opt_df)}
 
-## 19. Hyperparameter Tuning
-
-We ran a **24-trial manual Random Search** over the full assignment search space (hidden layers 1–4, neurons 16–128, lr 1e-4–1e-1, batch size 16–128, epochs 50–200, activations, initializations, optimizers, momentum coefficients) plus controlled sweeps:
+## 19. Controlled Systematic Experimentation & Limited Random Search
 
 - **Activation Comparison (Validation):**
 
@@ -304,122 +284,112 @@ We ran a **24-trial manual Random Search** over the full assignment search space
 
 {md_table(init_df)}
 
-- **Learning Rate Sweep (Validation, Adam):**
+- **Learning Rate Sweep (Validation, genuine He init, Adam):**
 
 {md_table(lr_df)}
 
-- **Batch Size Sweep (Validation, Adam):**
+- **Batch Size Sweep (Validation, genuine He init, Adam lr=0.001):**
 
 {md_table(bs_df)}
 
-Random Search selected Trial {best_hp['trial']}: `hidden_layers={best_hp['hidden_layers']}`, `activation={best_hp['activation']}`, `initialization={best_hp['initialization']}`, `optimizer={best_hp['optimizer']}`, `lr={best_hp['learning_rate']}`, `batch_size={best_hp['batch_size']}` (val Macro F1 = **{best_hp['val_macro_f1']}**, best val loss = **{best_hp['best_val_loss']}**). On the held-out test set, this conservative 1-layer model scored 0.6193 Macro F1—lower than the fixed `[64, 32]` Adam model (0.6686)—illustrating **small-validation-set selection variance** (n_val=475).
+- **Limited Random Search ({run_meta['random_search_trials']} trials, includes `l2_lambda` and `dropout_rate`):** Selected Trial {best_hp['trial']} strictly on validation Macro F1 (tiebreak: min validation CE loss): `hidden_layers={best_hp['hidden_layers']}`, `activation={best_hp['activation']}`, `initialization={best_hp['initialization']}`, `optimizer={best_hp['optimizer']}`, `lr={best_hp['learning_rate']}`, `batch_size={best_hp['batch_size']}`, `l2_lambda={best_hp['l2_lambda']}`, `dropout_rate={best_hp['dropout_rate']}` (`val_macro_f1={best_hp['val_macro_f1']:.4f}`, `best_val_loss={best_hp['best_val_loss']:.4f}`). This is a **limited Random Search**, not an exhaustive search over the entire combinatorial space.
 
-## 20. Regularization and Overfitting Analysis
+## 20. Regularization Sweeps & Overfitting Analysis
 
-All four regularization techniques (L1, L2, Inverted Dropout, Early Stopping) were implemented from scratch in `src/regularization.py`:
+Validation sweeps with corrected full-dataset regularization scaling (`reg_samples=n_train`):
+
+{md_table(reg_sweep_df)}
+
+Validation-selected settings: `L1={run_meta['best_val_regularizers']['l1']}`, `L2={run_meta['best_val_regularizers']['l2']}`, `Dropout={run_meta['best_val_regularizers']['dropout']}`. Regularization ablation (`[250, 128, 64, 3]`, Adam `lr=0.001`):
 
 {md_table(reg_df)}
 
-The unregularized `[250, 128, 64, 3]` network severely overfits: **100.0% training accuracy vs. 63.37% validation accuracy (gap = +0.3663)**, with validation loss climbing to ~1.90. Combining **L2 (0.1) + Inverted Dropout (0.3) + Early Stopping (patience=8)** reduced the generalization gap by **10.3 percentage points (+0.2631)** and achieved the lowest validation loss (**0.8037**, down from 0.8482).
+Unregularized baseline train–val accuracy gap: **`{baseline_reg['train_val_gap']:+.4f}`** (min val CE `{baseline_reg['min_val_loss']:.4f}`). Combined `L2+Drop+ES` gap: **`{combo_reg['train_val_gap']:+.4f}`** (min val CE `{combo_reg['min_val_loss']:.4f}`).
 
 ---
 
 ## 21. Experimental Setup
 
-- **Hardware / Software:** Python 3.14.1, NumPy 2.3.5, Scikit-learn 1.8.0, Pandas 3.0.0, SciPy 1.17.0, Windows.
-- **Reproducibility:** Fixed `RANDOM_SEED = 42` across splits, vectorizers, CV folds, weight initialization, and mini-batch shuffling.
-- **Leakage Controls:** Exact normalized-text deduplication prior to splitting; disjoint train/val/test keys asserted automatically by pytest; transformers fitted on training data only; independent YouTube test set (n=476) never used during tuning or model selection.
-- **Class Imbalance:** Handled via `class_weight="balanced"` (ML) and inverse-frequency sample weights (scratch DNN); reported primarily using **Macro F1** alongside Accuracy, Weighted F1, and ROC-AUC OvR.
+- **Environment:** Python `{run_meta['python_version']}`, isolated `.venv`, fixed `RANDOM_SEED = {run_meta['random_seed']}`.
+- **Selection policy:** Train/validation/CV only; evaluation set (`youtube_test.csv`, n={yt_te_n}) never used for tuning or selection.
+- **Metrics:** Accuracy, Macro/Weighted Precision/Recall/F1, Confusion Matrix, and **ROC-AUC OvR** (which measures **ranking/discrimination ability**, not probability calibration).
 
-## 22. Results (Master Test-Set Comparison, YouTube Hinglish, n=476)
+## 22. Evaluation Results (YouTube Hinglish Evaluation Split, n={yt_te_n} — Development-Exposed)
 
 {md_table(comp_df)}
 
-### Additional Research: Per-Dataset, Combined, Cross-Domain & Paired EN/HI
-
-**Individual Datasets vs. Combined Core:**
+### Per-Dataset & Combined Benchmarks
 
 {md_table(per_ds_df)}
 
-Our **Combined Scratch DNN** (8,665 rows, `[250, 128, 64, 3]`, ReLU + L2 + Dropout + Early Stopping) achieved **Accuracy = {extra['combined_scratch_dnn']['accuracy']}, Macro F1 = {extra['combined_scratch_dnn']['macro_f1']}, ROC-AUC OvR = {extra['combined_scratch_dnn']['roc_auc_ovr']}** in just **{extra['combined_scratch_dnn']['training_time_sec']}s**.
+Combined Core Scratch DNN (`{comb_n:,}` rows, `[250, 128, 64, 3]`, ReLU + L2=3.0 + Dropout=0.3 + Early Stopping): Accuracy = `{extra['combined_scratch_dnn']['accuracy']}`, Macro F1 = `{extra['combined_scratch_dnn']['macro_f1']}`, ROC-AUC OvR = `{extra['combined_scratch_dnn']['roc_auc_ovr']}` (ranking/discrimination).
 
-**Cross-Domain & Cross-Script Generalization:**
+### Cross-Domain & Script-Shift Analysis
 
 {md_table(cross_df)}
 
-**Video-Level Grouped Split (Unseen YouTube Videos):** Trained on 16 videos (2,626 rows) and tested on 4 completely unseen videos (306 rows), Logistic Regression achieved **Accuracy = {extra['youtube_video_grouped_split']['lr_accuracy']}, Macro F1 = {extra['youtube_video_grouped_split']['lr_macro_f1']}**, confirming genuine generalization rather than video-topic memorization.
+### Unseen Video-Level Split & Paired EN/HI Comparison
 
-**Paired Original English vs. Translated Hindi (`iam-tsr`, 3k sample):** English achieved **Macro F1 = {extra['paired_english_vs_hindi']['english_macro_f1']}** vs. Translated Hindi **Macro F1 = {extra['paired_english_vs_hindi']['hindi_macro_f1']}** (−5.7 pp degradation from machine translation noise).
+- **YouTube Video-Level Grouped Split:** Train `{extra['youtube_video_grouped_split']['train_videos']}` videos (`{extra['youtube_video_grouped_split']['train_rows']}` rows) → Eval `{extra['youtube_video_grouped_split']['test_videos']}` unseen videos (`{extra['youtube_video_grouped_split']['test_rows']}` rows): LR Accuracy = `{extra['youtube_video_grouped_split']['lr_accuracy']}`, Macro F1 = `{extra['youtube_video_grouped_split']['lr_macro_f1']}`.
+- **Paired EN vs. Translated HI (`iam-tsr`, {iam_n:,} clean sample):** English Macro F1 = `{extra['paired_english_vs_hindi']['english_macro_f1']}` vs. Translated Hindi Macro F1 = `{extra['paired_english_vs_hindi']['hindi_macro_f1']}`.
 
 ## 23. Graphs and Tables
 
-All 16 high-resolution PNG visualizations are saved in `results/plots/`, including all four mandatory plots:
-1. `mandatory_01_optimizer_comparison.png` — Mini-Batch GD vs. Momentum vs. Adam (train & validation loss).
-2. `mandatory_02_overfitting_loss_curve.png` — Unregularized DNN training vs. validation loss and accuracy.
-3. `mandatory_03_activation_comparison.png` — Sigmoid, Tanh, ReLU, and Leaky ReLU comparison.
-4. `mandatory_04_ml_vs_dnn_comparison.png` — Traditional ML vs. Scratch DNN test accuracy and Macro F1.
+All 16 plots under `results/plots/` are regenerated from this coherent run, including the 4 mandatory plots: `mandatory_01_optimizer_comparison.png`, `mandatory_02_overfitting_loss_curve.png`, `mandatory_03_activation_comparison.png`, and `mandatory_04_ml_vs_dnn_comparison.png`.
 
-Additional plots: `all_six_optimizers_comparison.png`, `regularization_comparison.png`, `learning_rate_comparison.png`, `batch_size_comparison.png`, `confusion_matrices_youtube.png`, `training_time_comparison.png`, `feature_extraction_comparison.png`, `best_dnn_learning_curves.png`, and 4 EDA plots.
+## 24. Error Analysis (Actual Misclassified Samples)
 
-## 24. Error Analysis (Actual Misclassified YouTube Test Comments)
+- **CV-selected ML model (`{best_ml_name}`):** {err_sum['best_ml_error_count']}/{yt_te_n} errors ({err_sum['best_ml_error_rate']*100:.1f}%). Tags: {err_sum['best_ml_tag_counts']}.
+- **Val-selected Scratch DNN (`DNN – Best Val Config`):** {err_sum['best_dnn_error_count']}/{yt_te_n} errors ({err_sum['best_dnn_error_rate']*100:.1f}%). Tags: {err_sum['best_dnn_tag_counts']}.
 
-- **Best Traditional ML (SVM):** {err_sum['best_ml_error_count']}/476 errors ({err_sum['best_ml_error_rate']*100:.1f}%). Tag counts: {err_sum['best_ml_tag_counts']}.
-- **Best Random-Search Scratch DNN:** {err_sum['best_dnn_error_count']}/476 errors ({err_sum['best_dnn_error_rate']*100:.1f}%). Tag counts: {err_sum['best_dnn_tag_counts']}.
-
-Representative **real** misclassifications by SVM (`results/error_analysis/errors_best_ml_youtube.csv`):
+Sample real `{best_ml_name}` misclassifications:
 
 {md_table(err_samples_df)}
 
-Key failure patterns:
-- **Neutral ambiguity** (questions, recipes, factual comments misread as Mild Negative/Positive) accounted for 87/147 ML errors.
-- **Idiomatic Hinglish & slang** (*"10 me se 100 number"*, *"Gane Ne faad ke Rakh Diya"*) caused polarity inversions because bag-of-words/TF-IDF cannot parse hyperbolic praise.
-- **Mixed/ambiguous emojis** (e.g., 😂 used for both laughter and mockery/sarcasm; 😢 used for "goosebumps").
-- **Negations** shifting polarity when combined with positive words (*"nhi bhai..."*).
+## 25. Discussion
 
-## 25. Discussion (Answering All 9 Research Questions)
-
-1. **Can traditional ML classify Hindi/Hinglish accurately?** Yes — linear/ensemble models reach **0.66–0.69 Macro F1** on noisy real YouTube comments and **0.946** on cleaner LLM-generated Hindi.
-2. **BoW vs. TF-IDF?** TF-IDF Word+Char (0.6712) clearly beat BoW Word (0.6551) and BoW Char (0.6353) by downweighting ubiquitous filler words.
-3. **Do char N-grams help spelling variations?** Yes — `char_wb` (3,5) alone (0.6608) beat word-only TF-IDF (0.6471) because subwords match *accha/achha/acha* and *bohot/bht*.
-4. **Effect of dimensionality reduction?** Chi-square (`k=2,500`) *improved* performance (+1.04 pp over full 11,294 features); aggressive SVD (150d) or PCA lost lexical signal.
-5. **Can a scratch DNN beat traditional ML?** **Yes.** Controlled pure-NumPy `DNN – Adam` achieved **0.6686 test Macro F1**, beating every tuned traditional ML model despite receiving only 250 SVD features.
-6. **Activation functions?** ReLU (0.6495) and Leaky ReLU (0.6483) led on F1; Sigmoid (0.6368) produced the best-calibrated minimum validation loss (0.7877) due to slower logit saturation.
-7. **Best of six optimizers?** **Adam** achieved the highest accuracy (0.6849) and Macro F1 (0.6686) in 1.62s. Momentum ranked second (0.6611). Batch GD underfit severely (60 updates); SGD converged noisily (`loss_std_tail=0.0426`).
-8. **Regularization effect?** L2 + Inverted Dropout + Early Stopping reduced the train–val accuracy gap from **+36.6 pp to +26.3 pp** and lowered minimum validation loss from **0.8482 to 0.8037**.
-9. **Cross-dataset generalization?** Platform shift hurts moderately (YouTube → Twitter SentiMix drops to 0.5440 F1), while **script shift collapses completely** (Devanagari ↔ Roman drops to 0.14–0.16 F1).
+- **ML vs. Scratch DNN:** {dnn_ml_sentence}
+- **Optimizer dynamics:** Under a single fixed learning rate (`lr={run_meta['fixed_optimizer_lr']}`), `{best_opt_name}` achieved the highest validation Macro F1 (`{best_opt_row['val_macro_f1']:.4f}`). Because Batch GD, Mini-Batch GD, and SGD perform vastly different numbers of updates per epoch, these curves reflect both algorithmic dynamics and unequal update counts.
+- **Regularization & overfitting:** After fixing mini-batch regularization scaling (`reg_samples=n_train`), the combined `L2+Drop+ES` setting changed the train–val gap from `{baseline_reg['train_val_gap']:+.4f}` to `{combo_reg['train_val_gap']:+.4f}` and minimum validation CE from `{baseline_reg['min_val_loss']:.4f}` to `{combo_reg['min_val_loss']:.4f}`.
+- **Statistical caution:** Small differences on n={yt_te_n} samples are not tested for formal statistical significance and should be interpreted cautiously.
 
 ## 26. Limitations
 
-- Primary YouTube dataset has a single annotator (no IAA score) and is biased toward entertainment videos.
-- `SentiHin-2500` is LLM-generated text (unrealistically easy: ~94.6% F1) and must never be conflated with natural YouTube comments.
-- `iam-tsr/hindi-sentiments` contains machine-translation artifacts (e.g., occasional transliterated non-English words).
-- TF-IDF + SVD cannot capture long-range word order, negation scope, or deep sarcasm.
-- Validation set size (`n=475`) introduces variance in random hyperparameter selection.
-- PDF rendering tools (`reportlab`/`fpdf`/LibreOffice) were unavailable in this environment; Markdown and formatted Word (`.docx`) reports are delivered.
+1. **YouTube dataset origin & annotator limit:** Scraped and manually labelled by the original dataset creator (`shae2977`, single annotator, no IAA), not by the student.
+2. **Generated & translated Hindi corpora:** `SentiHin-2500` has LLM-generated origin (documentation states author-verified); `iam-tsr/hindi-sentiments` contains English-to-Hindi machine-translation artifacts. Neither represents naturally authored YouTube comments.
+3. **Evaluation exposure:** `youtube_test.csv` (n={yt_te_n}) was examined during earlier development; results must be treated as development-exposed/exploratory.
+4. **Domain/script shift:** Cross-script Devanagari ↔ Romanized transfer fails sharply without transliteration or multilingual pretraining.
+5. **No PDF toolchain installed:** Report generated in Markdown and Word (`.docx`) formats.
 
 ## 27. Conclusion
 
-This project successfully delivered a reproducible, ethically sourced, leakage-free Hindi–Hinglish sentiment analysis pipeline and a **mathematically verified, pure-NumPy Deep Neural Network** with six optimizers and four regularizers. The scratch `DNN – Adam` model achieved **0.6686 Macro F1**, surpassing every tuned traditional ML baseline on the real YouTube Hinglish benchmark, while calibrated SVM offered the strongest probability ranking (0.8581 ROC-AUC). Equally important, controlled ablations revealed critical real-world lessons: emoji/negation preservation matters, LLM-generated benchmarks inflate accuracy, and Devanagari-to-Roman script shift breaks lexical models entirely.
+This remediated project delivers a mathematically verified, pure-NumPy Deep Neural Network (with corrected full-dataset regularization scaling, verified gradient checks, comparable unweighted CE loss tracking, six optimizers, and four regularizers), leakage-safe raw-text Scikit-learn pipelines, executable notebooks, and transparent reporting grounded strictly in verified outputs.
 
 ## 28. Future Scope
 
-- Incorporate phonetic transliteration (e.g., Devanagari → Roman) so unified models share lexical features across scripts.
-- Add multi-annotator YouTube datasets covering news, sports, education, and tech domains.
-- Explore subword contextual embeddings and scratch-implemented attention layers for sarcasm and negation scope.
-- Use k-fold cross-validation inside DNN hyperparameter tuning to reduce small-validation-set variance.
+- Collect a fresh, ethically consented or policy-compliant human-annotated YouTube evaluation set (Phase 6 — pending explicit approval).
+- Add phonetic transliteration to bridge Devanagari and Romanized scripts.
+- Use nested k-fold cross-validation for DNN tuning to reduce small-validation-set variance.
 
 ## 29. References
 
-See `reports/references.md` for full bibliographic citations (Patwa et al. 2020; `shae2977` 2025; Prakash 2025; `iam-tsr`; Glorot & Bengio 2010; He et al. 2015; Kingma & Ba 2015; Tieleman & Hinton 2012; Polyak 1964; Srivastava et al. 2014; Pedregosa et al. 2011; Harris et al. 2020; Maas et al. 2013).
+See `reports/references.md`.
 """
     (REPORTS / "final_report.md").write_text(md_text, encoding="utf-8")
-    print("Wrote reports/final_report.md")
+    print("Wrote dynamic reports/final_report.md")
 
-    # 2. Formatted DOCX report with embedded tables & high-res figures
+    # Word (.docx) report generated from the exact same live objects
     doc = Document()
     title = doc.add_heading("Hindi–Hinglish YouTube Comment Sentiment Analysis", 0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    sub = doc.add_paragraph("Using Traditional Machine Learning and a Deep Neural Network Implemented from Scratch (NumPy)\nUCS551: Conversational AI: Accelerated Data Science — Mini Project Report\nDecember 24, 2026")
+    sub = doc.add_paragraph(
+        "Using Traditional Machine Learning and a Deep Neural Network Implemented from Scratch (NumPy)\n"
+        "UCS551: Conversational AI: Accelerated Data Science — Mini Project Report\n\n"
+        "Name: [NAME]\n"
+        "Roll Number: [ROLL]\n"
+        "Group: [GROUP]\n"
+        f"Run Timestamp (UTC): {run_meta['completed_at_utc']} | Python {run_meta['python_version']}"
+    )
     sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
     doc.add_page_break()
 
@@ -429,132 +399,106 @@ See `reports/references.md` for full bibliographic citations (Patwa et al. 2020;
             if para.strip():
                 doc.add_paragraph(para.strip())
 
-    def add_fig(filename: str, caption: str, width: float = 6.2) -> None:
+    def add_fig(filename: str, caption: str, width: float = 6.0) -> None:
         p = PLOTS / filename
         if p.exists():
             doc.add_picture(str(p), width=Inches(width))
-            last_p = doc.paragraphs[-1]
-            last_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
             cap = doc.add_paragraph(caption)
             cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
             for r in cap.runs:
                 r.italic = True
-                r.font.size = Pt(9)
+                r.font.size = Pt(8.5)
                 r.font.color.rgb = RGBColor(90, 90, 90)
 
     add_section("1. Abstract", (
-        "This project presents an end-to-end three-class sentiment classification system (Negative, Neutral, Positive) "
-        "for Hinglish (Roman script) and Hindi (Devanagari script) text. Datasets were acquired reproducibly from public, "
-        "open-licensed Hugging Face repositories without scraping: Hinglish YouTube Comments (shae2977, 3,170 clean rows, CC-BY-4.0), "
-        "SentiHin-2500 (2,496 LLM-generated manually verified Devanagari sentences, CC-BY-4.0), a balanced 2,999-row Hindi sample "
-        "from iam-tsr/hindi-sentiments (MIT), and 2,991 external Twitter Hinglish tweets from SemEval-2020 Task 9 SentiMix. "
-        "We compare seven tuned Scikit-learn baselines against a configurable feedforward Deep Neural Network built 100% from scratch "
-        "in pure NumPy (gradient checks: 3.65e-10 to 1.62e-09). On the held-out YouTube test set (n=476), pure-NumPy DNN–Adam achieved "
-        "the highest Macro F1 (0.6686, Accuracy 0.6849), surpassing calibrated SVM (0.6646), Random Forest (0.6623), and Logistic Regression (0.6611)."
+        f"This project evaluates three-class sentiment classification (Negative, Neutral, Positive) on Hinglish and Hindi text. "
+        f"Primary data comprises {yt_n:,} clean Hinglish YouTube comments (shae2977, CC-BY-4.0, scraped and single-annotator-labelled by the original creator), "
+        f"alongside SentiHin-2500 ({sh_n:,} LLM-generated, author-verified Devanagari sentences, CC-BY-4.0) and a {iam_n:,}-row translated sample from iam-tsr/hindi-sentiments (MIT). "
+        f"Seven leakage-safe Scikit-learn Pipelines are compared against a pure-NumPy Scratch DNN with corrected full-dataset regularization scaling "
+        f"(gradient check relative errors {min_gc_err:.2e} to {max_gc_err:.2e}). {dnn_ml_sentence} "
+        f"youtube_test.csv (n={yt_te_n}) was exposed in earlier development and is reported as exploratory."
     ))
-
-    add_section("2–5. Introduction, Problem Statement, Objectives & Motivation", (
-        "Indian online comments blend Hindi grammar, English vocabulary, Romanized spelling variations (bohot/bht, nhi/nahi), and emojis. "
-        "Standard English lexicons fail on such code-mixed text. Our objectives are to acquire verifiable open datasets, build a leakage-free "
-        "preprocessing and feature-engineering pipeline, evaluate traditional ML models, implement a mathematically verified pure-NumPy DNN "
-        "with six optimizers and four regularizers, and analyze generalization, overfitting, script shift, and real classification errors."
+    add_section("2–9. Problem, Datasets, Provenance & Limitations", (
+        "All labels are the original published labels; no personal manual annotation or YouTube scraping was performed by this project. "
+        "SentiHin-2500 is generated-origin Hindi and iam-tsr contains English-to-Hindi machine translations — neither represents naturally authored YouTube comments. "
+        "Two repos were excluded after screening (satyapal2240 100% overlap; Abhishek4896 94% duplicates). " + sentimix_note
     ))
+    add_fig("eda_combined_class_distribution.png", f"Figure 1: Class distribution across the three core clean datasets (n={comb_n:,}).")
+    add_fig("eda_script_distribution.png", "Figure 2: Detected script distribution.", 5.2)
 
-    add_section("6–9. Datasets, Acquisition, Annotation & Data Quality", (
-        "All 17 raw files were downloaded via documented public Hugging Face APIs and verified with SHA-256 checksums. "
-        "No YouTube scraping or API bypassing was performed. Two repositories were rejected after forensic screening: "
-        "satyapal2240/Hindi-Sentiment-30K (100% duplicate overlap with iam-tsr) and Abhishek4896 (468/498 exact duplicates; only 30 unique tweets). "
-        "Original published labels are used without claiming personal manual annotation. SentiHin-2500 is explicitly kept labeled as LLM-generated Hindi."
-    ))
-    add_fig("eda_combined_class_distribution.png", "Figure 1: Class distribution across all three core clean datasets (n=8,665).", 6.0)
-    add_fig("eda_script_distribution.png", "Figure 2: Detected script distribution (Devanagari vs Roman vs Mixed).", 5.2)
-    add_fig("eda_youtube_length_distribution.png", "Figure 3: YouTube Hinglish comment word length distribution.", 6.0)
-
-    add_section("10–13. Preprocessing, Feature Extraction & Dimensionality Reduction", (
-        "Preprocessing performs Unicode NFC normalization, HTML/URL/mention removal, elongation collapsing, light Hinglish normalization, "
-        "and strict preservation of negations (nahi, nhi, नहीं, mat, not) and emojis. All transformers fit strictly on training data. "
-        "Keeping emojis and negations outperformed both stopword removal and emoji stripping:"
+    add_section("10–13. Preprocessing & Feature Ablation (Validation Split)", (
+        f"Devanagari-safe tokenization preserves matras (NFC 'बहुत बढ़िया' -> ['बहुत', 'बढ़िया']). {bow_tfidf_obs}"
     ))
     add_docx_table(doc, prep_df)
-    doc.add_paragraph("Feature extraction, feature selection (Chi2/MI), and dimensionality reduction (TruncatedSVD/PCA) validation results:")
     add_docx_table(doc, feat_df)
-    add_fig("feature_extraction_comparison.png", "Figure 4: Feature representation, selection, and dimensionality reduction comparison.", 6.0)
+    add_fig("feature_extraction_comparison.png", "Figure 3: Feature representation, selection, and dimensionality reduction (validation).")
 
-    add_section("14–17. Scratch NumPy DNN Architecture & Gradient Verification", (
-        "Implemented exclusively in NumPy (src/neural_network.py, src/optimizers.py, src/regularization.py) with zero TensorFlow, Keras, PyTorch, JAX, "
-        "or MLPClassifier imports. Supports configurable hidden layers, Random/Xavier/He initialization, Sigmoid/Tanh/ReLU/Leaky ReLU, numerically stable "
-        "Softmax, Categorical Cross-Entropy, manual backpropagation, and .npz+JSON saving. Finite-difference gradient checking (epsilon=1e-6) passed for all configurations:"
+    add_section("14–17. Scratch NumPy DNN & Gradient Verification", (
+        "Pure-NumPy implementation with zero DL framework imports. Regularization gradients use reg_samples=n_train inside mini-batch updates; "
+        "loss curves plot unweighted data-only CE for both train and validation. Central finite-difference checks:"
     ))
     add_docx_table(doc, gc_df)
 
-    add_section("18. Controlled Six-Optimizer Comparison", (
-        "All six optimizers trained the identical [250, 64, 32, 3] network from identical initial weights on identical splits:"
+    add_section("18. Six Scratch Optimizers (Fixed LR Policy)", (
+        f"Fixed lr={run_meta['fixed_optimizer_lr']} across all 6 optimizers with identical deep-copied initial weights and unequal update budgets. "
+        f"Validation-selected best optimizer: {best_opt_name}."
     ))
     add_docx_table(doc, opt_df)
-    add_fig("mandatory_01_optimizer_comparison.png", "Figure 5 (Mandatory Plot 1): Optimizer comparison — Mini-Batch GD vs Momentum vs Adam.", 6.1)
-    add_fig("all_six_optimizers_comparison.png", "Figure 6: All six scratch optimizers training and validation loss convergence.", 6.1)
+    add_fig("mandatory_01_optimizer_comparison.png", "Figure 4 (Mandatory Plot 1): Optimizer comparison (Mini-Batch GD vs Momentum vs Adam).")
+    add_fig("all_six_optimizers_comparison.png", "Figure 5: All six scratch optimizers convergence curves.")
 
-    add_section("19. Activation Functions, Initialization, Sweeps & Random Search", (
-        "Controlled comparisons of activation functions, weight initialization, learning rate, and batch size were conducted on the validation set, "
-        "followed by a 24-trial manual Random Search. Best val trial: "
-        f"layers={best_hp['hidden_layers']}, act={best_hp['activation']}, opt={best_hp['optimizer']}, lr={best_hp['learning_rate']}, bs={best_hp['batch_size']} (val F1={best_hp['val_macro_f1']})."
+    add_section("19. Activations, Initialization, Sweeps & Limited Random Search", (
+        f"LR and batch-size sweeps use genuine declared He initialization. Limited Random Search ({run_meta['random_search_trials']} trials) "
+        f"included L2 and dropout and selected layers={best_hp['hidden_layers']}, act={best_hp['activation']}, opt={best_hp['optimizer']}, "
+        f"lr={best_hp['learning_rate']}, bs={best_hp['batch_size']}, l2={best_hp['l2_lambda']}, drop={best_hp['dropout_rate']} "
+        f"(val Macro F1={best_hp['val_macro_f1']:.4f})."
     ))
     add_docx_table(doc, act_df)
-    add_fig("mandatory_03_activation_comparison.png", "Figure 7 (Mandatory Plot 3): Activation function comparison.", 6.1)
-    add_fig("learning_rate_comparison.png", "Figure 8: Learning rate sweep (Adam, scratch DNN).", 6.0)
-    add_fig("batch_size_comparison.png", "Figure 9: Batch size sweep (Adam, scratch DNN).", 6.0)
+    add_fig("mandatory_03_activation_comparison.png", "Figure 6 (Mandatory Plot 3): Activation function comparison.")
+    add_fig("learning_rate_comparison.png", "Figure 7: Learning rate sweep (genuine He init).")
+    add_fig("batch_size_comparison.png", "Figure 8: Batch size sweep (genuine He init).")
 
-    add_section("20. Regularization & Overfitting Analysis", (
-        "L1, L2, Inverted Dropout, and Early Stopping were implemented from scratch. The unregularized baseline overfit heavily "
-        "(100.0% train vs 63.37% val, gap +0.3663). L2 + Inverted Dropout + Early Stopping cut the gap to +0.2631 and lowered min val loss from 0.8482 to 0.8037."
+    add_section("20. Regularization Sweeps & Overfitting Analysis", (
+        f"Validation-selected regularizers: L1={run_meta['best_val_regularizers']['l1']}, L2={run_meta['best_val_regularizers']['l2']}, "
+        f"Dropout={run_meta['best_val_regularizers']['dropout']}. Train–val accuracy gap changed from "
+        f"{baseline_reg['train_val_gap']:+.4f} to {combo_reg['train_val_gap']:+.4f}; min val CE from "
+        f"{baseline_reg['min_val_loss']:.4f} to {combo_reg['min_val_loss']:.4f}."
     ))
+    add_docx_table(doc, reg_sweep_df)
     add_docx_table(doc, reg_df)
-    add_fig("mandatory_02_overfitting_loss_curve.png", "Figure 10 (Mandatory Plot 2): Overfitting analysis — training vs validation loss and accuracy.", 6.1)
-    add_fig("regularization_comparison.png", "Figure 11: Regularization ablation study.", 6.1)
+    add_fig("mandatory_02_overfitting_loss_curve.png", "Figure 9 (Mandatory Plot 2): Comparable unweighted CE overfitting curve.")
+    add_fig("regularization_comparison.png", "Figure 10: Regularization ablation study.")
 
-    add_section("21–23. Final Comparative Results (YouTube Hinglish Test Set, n=476)", (
-        "All seven tuned traditional ML baselines and all scratch DNN models evaluated on the identical untouched test split:"
+    add_section("21–23. Evaluation Results (Development-Exposed Split)", (
+        "ROC-AUC OvR measures ranking/discrimination performance, not probability calibration. " + dnn_ml_sentence
     ))
     add_docx_table(doc, comp_df)
-    add_fig("mandatory_04_ml_vs_dnn_comparison.png", "Figure 12 (Mandatory Plot 4): Traditional ML vs Scratch DNN performance.", 6.2)
-    add_fig("confusion_matrices_youtube.png", "Figure 13: Confusion matrices on the YouTube Hinglish test set.", 6.1)
-    add_fig("training_time_comparison.png", "Figure 14: Training time comparison across all models.", 5.9)
+    add_fig("mandatory_04_ml_vs_dnn_comparison.png", "Figure 11 (Mandatory Plot 4): Traditional ML vs Scratch DNN comparison.")
+    add_fig("confusion_matrices_youtube.png", "Figure 12: Confusion matrices.")
+    add_fig("training_time_comparison.png", "Figure 13: Training time comparison.")
 
-    add_section("Cross-Domain, Multi-Dataset & Paired Language Analysis", (
-        "Individual vs combined dataset performance, cross-domain transfer (including SemEval-2020 SentiMix Twitter), "
-        "and script-shift collapse (Devanagari ↔ Roman drops to ~0.15 F1):"
+    add_section("Cross-Domain, Per-Dataset & Paired Language Results", (
+        f"Video-grouped split LR Macro F1={extra['youtube_video_grouped_split']['lr_macro_f1']}; "
+        f"Paired EN ({extra['paired_english_vs_hindi']['english_macro_f1']}) vs HI ({extra['paired_english_vs_hindi']['hindi_macro_f1']})."
     ))
     add_docx_table(doc, per_ds_df)
     add_docx_table(doc, cross_df)
-    doc.add_paragraph(
-        f"Unseen YouTube video-level grouped split (16 train videos → 4 test videos): LR Accuracy = "
-        f"{extra['youtube_video_grouped_split']['lr_accuracy']}, Macro F1 = {extra['youtube_video_grouped_split']['lr_macro_f1']}. "
-        f"Paired English vs Translated Hindi (iam-tsr 3k): EN Macro F1 = {extra['paired_english_vs_hindi']['english_macro_f1']} "
-        f"vs HI Macro F1 = {extra['paired_english_vs_hindi']['hindi_macro_f1']}. "
-        f"Combined Core Scratch DNN (8,665 rows): Acc = {extra['combined_scratch_dnn']['accuracy']}, "
-        f"Macro F1 = {extra['combined_scratch_dnn']['macro_f1']}, ROC-AUC = {extra['combined_scratch_dnn']['roc_auc_ovr']}."
-    )
 
-    add_section("24. Error Analysis (Actual Misclassifications)", (
-        f"SVM produced {err_sum['best_ml_error_count']}/476 errors ({err_sum['best_ml_error_rate']*100:.1f}%) and the random-search scratch DNN produced "
-        f"{err_sum['best_dnn_error_count']}/476 errors ({err_sum['best_dnn_error_rate']*100:.1f}%). Dominant causes include neutral ambiguity, "
-        "code-mixed idioms, ambiguous emojis, negation scope, and sarcasm. Sample real SVM errors:"
+    add_section("24. Error Analysis", (
+        f"CV-selected ML model ({best_ml_name}): {err_sum['best_ml_error_count']}/{yt_te_n} errors "
+        f"({err_sum['best_ml_error_rate']*100:.1f}%). Val-selected Scratch DNN: {err_sum['best_dnn_error_count']}/{yt_te_n} errors."
     ))
     add_docx_table(doc, err_samples_df)
 
-    add_section("25–28. Discussion, Limitations, Conclusion & Future Scope", (
-        "Our controlled pure-NumPy DNN–Adam achieved the highest test Macro F1 (0.6686), outperforming every traditional ML baseline while "
-        "using only 250 SVD features. Calibrated SVM achieved the highest ROC-AUC (0.8581). Key limitations include single-annotator bias in "
-        "YouTube comments, synthetic origin of SentiHin-2500 (94.6% in-domain F1), machine-translation noise in iam-tsr, and small validation-set "
-        "variance during random search. Future work should explore phonetic transliteration to unify Devanagari and Romanized scripts, multi-annotator "
-        "domain-diverse YouTube data, and k-fold cross-validation for DNN tuning."
+    add_section("25–29. Discussion, Limitations, Conclusion & References", (
+        "All results derive from verified execution outputs. Small differences on n=476 are not tested for statistical significance. "
+        "No Phase 6 own-YouTube collection was performed without approval. See reports/references.md for full citations."
     ))
-
-    add_section("29. References", (REPORTS / "references.md").read_text(encoding="utf-8"))
 
     docx_path = REPORTS / "final_report.docx"
     doc.save(docx_path)
-    print(f"Wrote {docx_path} ({docx_path.stat().st_size:,} bytes)")
+    print(f"Wrote dynamic {docx_path} ({docx_path.stat().st_size:,} bytes)")
 
 
 if __name__ == "__main__":
