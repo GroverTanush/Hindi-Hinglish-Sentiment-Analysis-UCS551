@@ -298,7 +298,7 @@ Combined Core Scratch DNN (`8,665` rows, `[250, 128, 64, 3]`, ReLU + L2=3.0 + Dr
 
 ## 23. Graphs and Tables
 
-All 16 plots under `results/plots/` are regenerated from this coherent run, including the 4 mandatory plots: `mandatory_01_optimizer_comparison.png`, `mandatory_02_overfitting_loss_curve.png`, `mandatory_03_activation_comparison.png`, and `mandatory_04_ml_vs_dnn_comparison.png`.
+All 18 plots under `results/plots/` are generated from verified experimental outputs, including the 4 mandatory plots (`mandatory_01_optimizer_comparison.png`, `mandatory_02_overfitting_loss_curve.png`, `mandatory_03_activation_comparison.png`, `mandatory_04_ml_vs_dnn_comparison.png`), `optimizer_metrics_summary.png` (Validation Macro F1, training time, and unequal update counts), and `hyperparameter_search_results.png` (24-trial limited Random Search summary). Canonical tables include `results/tables/dnn_hyperparameter_search.csv` and `results/error_analysis/misclassified_samples.csv`.
 
 ## 24. Error Analysis (Actual Misclassified Samples)
 

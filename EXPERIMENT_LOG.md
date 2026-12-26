@@ -34,3 +34,11 @@
 - **Task 2:** Generated all 10 mandatory EDA plots + `eda_summary_table.csv` + `data_cleaning_report.{json,md}` under `results/eda/`. 3-way validation stopword ablation: No removal `0.6712` | Hindi-only `0.6712` | Language-aware HI+Hinglish+EN (negations kept) **`0.6783`** (`9,511` dims).
 - **Task 3:** Full 20-config validation benchmark (`results/tables/task3_feature_comparison.csv`): BoW Word `(1,1)` `0.6551` vs TF-IDF Word `(1,1)` `0.6471`; TF-IDF Char `(3,5)` `0.6608`; TF-IDF W+C `0.6712`; **`TF-IDF W+C + Chi2 k=2500` `0.6816`** (`0.82 MB`, `98.73%` sparse); MI k=2500 `0.6703`; TruncatedSVD `[50,100,200,300]` = `[0.6180, 0.6310, 0.6447, 0.6512]` (var `0.178–0.523`); PCA on Chi2-500 `[50,100,200]` = `[0.5922, 0.6326, 0.6366]` (var `0.687–0.962`); leakage-safe `MultinomialNB` Pipeline 5-fold CV `0.5993`.
 - **Verification:** `compileall OK`, `data_loader EXIT=0`, **`43/43 pytest PASSED`**, Notebooks `01`/`02` executed under `ucs551-venv`, all 7 ML pipelines + Scratch DNN + 6 optimizers + 4 regularizers verified, Streamlit health check `ok`.
+
+## Tasks 4–9 Final Acceptance, Canonical Outputs & Release Packaging (`feat/ucs551-task1-2-3-data-pipeline`, 2026-12-26)
+
+- Added `audit/TASK1_3_PRESERVATION.md`, `audit/REQUIREMENTS_TASK4_9.md`, and `FINAL_ACCEPTANCE_REPORT.md`.
+- Added `plot_optimizer_metrics_summary()` and `plot_hyperparameter_search()` in `src/visualization.py` and wired them plus canonical `results/tables/dnn_hyperparameter_search.csv` and `results/error_analysis/misclassified_samples.csv` in `main.py`.
+- Generated directly from the verified coherent run (identical non-time metrics to Run 1/Run 2): `results/plots/optimizer_metrics_summary.png`, `results/plots/hyperparameter_search_results.png`, `results/tables/dnn_hyperparameter_search.csv` (24 rows), and `results/error_analysis/misclassified_samples.csv` (311 rows: 147 `SVM` + 164 `DNN – Best Val Config`).
+- Added `tests/test_task4_9_outputs.py` (7 acceptance tests) bringing suite total to **50/50 tests**.
+- Updated `package_submission.py` to build `dist/UCS551_Final_Submission.zip` checking 45 mandatory deliverable paths (published via GitHub Release asset).

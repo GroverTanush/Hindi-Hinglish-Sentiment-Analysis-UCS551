@@ -348,7 +348,7 @@ Combined Core Scratch DNN (`{comb_n:,}` rows, `[250, 128, 64, 3]`, ReLU + L2=3.0
 
 ## 23. Graphs and Tables
 
-All 16 plots under `results/plots/` are regenerated from this coherent run, including the 4 mandatory plots: `mandatory_01_optimizer_comparison.png`, `mandatory_02_overfitting_loss_curve.png`, `mandatory_03_activation_comparison.png`, and `mandatory_04_ml_vs_dnn_comparison.png`.
+All 18 plots under `results/plots/` are generated from verified experimental outputs, including the 4 mandatory plots (`mandatory_01_optimizer_comparison.png`, `mandatory_02_overfitting_loss_curve.png`, `mandatory_03_activation_comparison.png`, `mandatory_04_ml_vs_dnn_comparison.png`), `optimizer_metrics_summary.png` (Validation Macro F1, training time, and unequal update counts), and `hyperparameter_search_results.png` (24-trial limited Random Search summary). Canonical tables include `results/tables/dnn_hyperparameter_search.csv` and `results/error_analysis/misclassified_samples.csv`.
 
 ## 24. Error Analysis (Actual Misclassified Samples)
 
@@ -460,6 +460,7 @@ See `reports/references.md`.
     add_docx_table(doc, opt_df)
     add_fig("mandatory_01_optimizer_comparison.png", "Figure 4 (Mandatory Plot 1): Optimizer comparison (Mini-Batch GD vs Momentum vs Adam).")
     add_fig("all_six_optimizers_comparison.png", "Figure 5: All six scratch optimizers convergence curves.")
+    add_fig("optimizer_metrics_summary.png", "Figure 6: Six scratch optimizers — Validation Macro F1, runtime, and unequal update budgets.")
 
     add_section("19. Activations, Initialization, Sweeps & Limited Random Search", (
         f"LR and batch-size sweeps use genuine declared He initialization. Limited Random Search ({run_meta['random_search_trials']} trials) "
@@ -468,9 +469,10 @@ See `reports/references.md`.
         f"(val Macro F1={best_hp['val_macro_f1']:.4f})."
     ))
     add_docx_table(doc, act_df)
-    add_fig("mandatory_03_activation_comparison.png", "Figure 6 (Mandatory Plot 3): Activation function comparison.")
-    add_fig("learning_rate_comparison.png", "Figure 7: Learning rate sweep (genuine He init).")
-    add_fig("batch_size_comparison.png", "Figure 8: Batch size sweep (genuine He init).")
+    add_fig("mandatory_03_activation_comparison.png", "Figure 7 (Mandatory Plot 3): Activation function comparison.")
+    add_fig("learning_rate_comparison.png", "Figure 8: Learning rate sweep (genuine He init).")
+    add_fig("batch_size_comparison.png", "Figure 9: Batch size sweep (genuine He init).")
+    add_fig("hyperparameter_search_results.png", "Figure 10: Limited Random Search validation Macro F1 across 24 trials and by optimizer.")
 
     add_section("20. Regularization Sweeps & Overfitting Analysis", (
         f"Validation-selected regularizers: L1={run_meta['best_val_regularizers']['l1']}, L2={run_meta['best_val_regularizers']['l2']}, "
@@ -480,16 +482,16 @@ See `reports/references.md`.
     ))
     add_docx_table(doc, reg_sweep_df)
     add_docx_table(doc, reg_df)
-    add_fig("mandatory_02_overfitting_loss_curve.png", "Figure 9 (Mandatory Plot 2): Comparable unweighted CE overfitting curve.")
-    add_fig("regularization_comparison.png", "Figure 10: Regularization ablation study.")
+    add_fig("mandatory_02_overfitting_loss_curve.png", "Figure 11 (Mandatory Plot 2): Comparable unweighted CE overfitting curve.")
+    add_fig("regularization_comparison.png", "Figure 12: Regularization ablation study.")
 
     add_section("21–23. Evaluation Results (Development-Exposed Split)", (
         "ROC-AUC OvR measures ranking/discrimination performance, not probability calibration. " + dnn_ml_sentence
     ))
     add_docx_table(doc, comp_df)
-    add_fig("mandatory_04_ml_vs_dnn_comparison.png", "Figure 11 (Mandatory Plot 4): Traditional ML vs Scratch DNN comparison.")
-    add_fig("confusion_matrices_youtube.png", "Figure 12: Confusion matrices.")
-    add_fig("training_time_comparison.png", "Figure 13: Training time comparison.")
+    add_fig("mandatory_04_ml_vs_dnn_comparison.png", "Figure 13 (Mandatory Plot 4): Traditional ML vs Scratch DNN comparison.")
+    add_fig("confusion_matrices_youtube.png", "Figure 14: Confusion matrices.")
+    add_fig("training_time_comparison.png", "Figure 15: Training time comparison.")
 
     add_section("Cross-Domain, Per-Dataset & Paired Language Results", (
         f"Video-grouped split LR Macro F1={extra['youtube_video_grouped_split']['lr_macro_f1']}; "
