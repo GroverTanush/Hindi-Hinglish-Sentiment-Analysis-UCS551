@@ -42,3 +42,15 @@
 - Generated directly from the verified coherent run (identical non-time metrics to Run 1/Run 2): `results/plots/optimizer_metrics_summary.png`, `results/plots/hyperparameter_search_results.png`, `results/tables/dnn_hyperparameter_search.csv` (24 rows), and `results/error_analysis/misclassified_samples.csv` (311 rows: 147 `SVM` + 164 `DNN – Best Val Config`).
 - Added `tests/test_task4_9_outputs.py` (7 acceptance tests) bringing suite total to **50/50 tests**.
 - Updated `package_submission.py` to build `dist/UCS551_Final_Submission.zip` checking 45 mandatory deliverable paths (published via GitHub Release asset).
+
+## Authors Finalized & Compliant Own YouTube API Workflow (`feat/ucs551-task1-2-3-data-pipeline`, 2026-12-26)
+
+- Finalized project authors across docs and reports: **Tanush Grover (`1024030666`)**, **Krish Agrawal (`1024031155`)**, **Group: `3C51 (COE)`**.
+- Added `.env.example` and expanded `.gitignore` & `package_submission.py` exclusions for `.env`, `data/own_collection/private/`, `data/annotation_progress/`, and `models/retrained_with_part_a/`.
+- Implemented `data_collection/collect_youtube_comments.py` (official `commentThreads.list`, permission/key gate, PII masking, Hindi/Hinglish filter, duplicate/overlap checks, video-group disjoint Part A/B queue).
+- Implemented `data_collection/refresh_or_delete_api_data.py` (30-day deadline warning & deletion, sanitized audit log).
+- Upgraded `pages/1_Annotation_Tool.py` (supports both public Zenodo 100-row 3-class queue and private own-collection 300-row 4-class queue incl. `Exclude`, 100-row independent overlap Cohen's Kappa, strict Mode A/B separation).
+- Implemented `src/own_evaluation.py` (baseline SHA-256 snapshotting, frozen hyperparameter retraining on `orig_train + Part A`, disjoint Part B eval, aggregate-only error categories, honest Mode B AI-agreement labeling).
+- Created `data/own_collection/{collection_methodology,annotation_guidelines,annotation_status,data_retention}.md`, `dataset_manifest.csv`, and `video_selection_template.json`.
+- Added `tests/test_own_collection.py` (7 mocked unit tests — zero API quota used).
+- **Live collection status:** `0` comments collected, `0/300` labelled — pending `YOUTUBE_API_KEY`, explicit Derived Metrics policy approval, and Mode A/B choice.

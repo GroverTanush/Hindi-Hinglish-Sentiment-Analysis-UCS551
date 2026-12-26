@@ -84,3 +84,11 @@
 | `shae2977/hinglish-youtube-comments-dataset` | — | — | HTTP 401 (typoname; active repo is `shae2977/hinglish-youtube-sentiments-dataset`). |
 | `yj2773/hinglish11k-sentiment-analysis` | — | — | HTTP 401. |
 | `Seethal/sentiment_analysis_generic_dataset` | — | — | HTTP 401. |
+
+---
+
+## 4. Own YouTube Data API v3 Collection (Pending Permission & Key)
+
+- **Registry:** `data/own_collection/dataset_manifest.csv` and `data/own_collection/{collection_methodology,annotation_guidelines,annotation_status,data_retention}.md`
+- **Status:** `pending_policy_approval` — `YOUTUBE_API_KEY` not configured locally (`0` comments collected, `0/300` annotated).
+- **Redistribution:** Raw YouTube API comments, `.env`, private annotation progress, and API-derived model copies are **strictly excluded** from GitHub and `dist/UCS551_Final_Submission.zip`.

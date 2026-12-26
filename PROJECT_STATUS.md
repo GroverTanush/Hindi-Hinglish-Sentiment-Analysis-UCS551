@@ -29,8 +29,9 @@
 | Phase 3D: Untouched final holdout | **Partially verified** | `youtube_test.csv` (n=476) was exposed earlier; explicitly documented as development-exposed/exploratory |
 | Phase 4: All 7 notebooks execute real work from `src/` | **Verified** | All 7 executed cleanly inside `.venv` kernel (`ucs551-venv`) |
 | Phase 5: Dynamic report generator (zero hard-coded metrics) | **Verified** | `generate_reports.py` reads 100% live CSV/JSON outputs into `.md` and `.docx` |
-| Phase 5: Student title page details (`[NAME]`, `[ROLL]`, `[GROUP]`) | **Pending** | Placeholders kept intentionally until student provides actual values |
+| Phase 5: Student title page details | **Verified** | **Tanush Grover** (`1024030666`), **Krish Agrawal** (`1024031155`), **Group: `3C51 (COE)`** |
 | Phase 5: PDF report export | **Unable to verify** | No `reportlab`/`fpdf`/LibreOffice installed in environment; `.md` and `.docx` delivered |
-| Phase 6: Optional own YouTube Data API collection | **Not applicable** | Gated — awaiting explicit user approval; no API collection performed |
+| Phase 6: Own YouTube Data API v3 workflow (code & mocked tests) | **Verified** | `collect_youtube_comments.py`, `refresh_or_delete_api_data.py`, upgraded `pages/1_Annotation_Tool.py`, `src/own_evaluation.py`, `data/own_collection/*`, `.env.example`, mocked tests |
+| Phase 6: Live YouTube API collection & annotation run | **Pending** | Blocked pending `YOUTUBE_API_KEY`, Derived Metrics policy approval, and user choice of annotation mode (Mode A Human vs Mode B AI) |
 | Phase 7: Final ZIP extraction & clean-venv verification | **Verified** | `dist/UCS551_Final_Submission.zip` (65.70 MB, 229 entries, 45/45 mandatory paths, `testzip()` OK, extracted clean-venv test + GitHub Release asset) |
 | Phase 8: Push `feat/ucs551-task1-2-3-data-pipeline`, release & clean-clone verification | **Verified** | See `FINAL_ACCEPTANCE_REPORT.md` for final commit SHA, release URL, and clean-clone results |

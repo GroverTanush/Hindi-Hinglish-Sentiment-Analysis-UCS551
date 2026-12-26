@@ -10,6 +10,7 @@
 | **Hindi Movie Review Sentiment (1,000 HITL Double-Pass)** | `Process-Venue` — https://huggingface.co/datasets/Process-Venue/Movie_Review_Sentiment_Hindi | **Apache-2.0** | Reference only (reproducible via `download_datasets.py`; `Mixed != Neutral`) |
 | **Hindi-Sentiment-30K** | `satyapal2240` | **MIT** | Excluded (100% overlap with `iam-tsr`) |
 | **Hindi-English Code-Mixed Tweets** | `Abhishek4896` | **MIT** | Rejected (only 30 unique tweets) |
+| **Own YouTube Data API v3 Collection** | Official YouTube Data API v3 (`commentThreads.list`) — `data/own_collection/dataset_manifest.csv` | YouTube API Developer Policies (30-day raw rule; 36-mo derived metrics opt-in) | **No** (private/gitignored & excluded from ZIP; pending key & policy approval) |
 
 ## Software Libraries
 

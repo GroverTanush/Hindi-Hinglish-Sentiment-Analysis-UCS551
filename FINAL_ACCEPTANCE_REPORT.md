@@ -8,8 +8,8 @@
 **Status Date:** 2026-12-26  
 **Status Vocabulary:** `Verified` · `Partially verified` · `Pending` · `Blocked` · `Not applicable` · `Unable to verify`
 
-> **Academic Integrity & Evaluation Notice:**
-> - All student title-page placeholders (`Name: [NAME]`, `Roll Number: [ROLL]`, `Group: [GROUP]`) are intentionally preserved until actual student details are supplied.
+> **Authors & Academic Integrity Notice:**
+> - **Submitted by:** Tanush Grover (`1024030666`), Krish Agrawal (`1024031155`) | **Group:** `3C51 (COE)`. Project authorship is kept strictly distinct from annotation identities.
 > - `youtube_test.csv` (`n=476`) was examined during earlier development iterations prior to audit remediation. All evaluation scores on that split are explicitly reported as **development-exposed / exploratory**, not as a statistically untouched final holdout.
 > - No metrics, labels, graphs, annotations, or test results were fabricated. No TensorFlow, Keras, PyTorch, JAX, `MLPClassifier`, or autograd is used anywhere in the scratch DNN.
 
@@ -56,6 +56,6 @@
 1. **Pending human input (Task 1):** `data/annotation_template.csv` contains 100 clean unlabelled Zenodo `2841848` comments with `0/100` human annotations (`pending_human_input`).
 2. **Evaluation split exposure (Task 9):** `youtube_test.csv` (`n=476`) was examined during earlier development iterations and must be treated as **development-exposed / exploratory**.
 3. **PDF report export:** Not available in the current environment (`reportlab`/`fpdf`/LibreOffice absent).
-4. **Student details:** Title page retains `Name: [NAME]`, `Roll Number: [ROLL]`, `Group: [GROUP]`.
+4. **Student details:** Updated across reports and docs (**Tanush Grover – `1024030666`**, **Krish Agrawal – `1024031155`**, **Group: `3C51 (COE)`**).
 5. **Minor upstream warning:** Scikit-learn `1.10.0` emits benign `FutureWarning`s regarding `LogisticRegression`'s `C` parameter deprecation (removal in 1.14).
-6. **Optional YouTube Data API v3 collection:** Not performed (requires explicit policy/retention eligibility and user approval).
+6. **Own YouTube Data API v3 collection:** Compliant collector, 30-day retention tool, upgraded 4-class annotation UI, Part A/B evaluation framework, docs, and mocked tests are implemented and verified. Live collection (`0` comments, `0/300` labelled) is **pending** `YOUTUBE_API_KEY`, explicit Derived Metrics policy approval, and user choice of annotation mode (Mode A Human vs Mode B AI).

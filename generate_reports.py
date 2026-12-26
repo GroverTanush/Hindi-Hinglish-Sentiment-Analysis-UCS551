@@ -166,9 +166,10 @@ def build_reports() -> None:
 
 **Course:** UCS551 — Conversational AI: Accelerated Data Science  
 **Project Level:** Third-Year B.Tech Computer Science & Engineering Mini Project  
-**Name:** [NAME]  
-**Roll Number:** [ROLL]  
-**Group:** [GROUP]  
+**Submitted by:**  
+- **Tanush Grover** – `1024030666`  
+- **Krish Agrawal** – `1024031155`  
+**Group:** `3C51 (COE)`  
 **Run Timestamp (UTC):** {run_meta['completed_at_utc']}  
 **Python Version:** {run_meta['python_version']}  
 
@@ -214,9 +215,16 @@ Building the neural network directly in NumPy eliminates black-box frameworks an
 
 Excluded during screening: `satyapal2240/Hindi-Sentiment-30K` (100% train overlap with `iam-tsr/hindi-sentiments`) and `Abhishek4896/hindi-english-code-mixed-tweets-sentiment` (468/498 exact duplicates; only 30 unique tweets).
 
-## 7. Data Acquisition Methodology
+## 7. Data Acquisition Methodology & Own YouTube API Workflow
 
-All files were fetched using documented public Hugging Face Hub endpoints via `data_collection/download_datasets.py`, with `.gitattributes` disabling Git line-ending normalization (`data/raw/** -text`). File integrity and path safety (rejecting absolute paths and `..` traversal) are checked by `data_collection/verify_downloads.py`. No YouTube scraping was performed by this project, and **no optional Phase 6 own-YouTube API collection has been performed** without explicit user approval.
+All existing benchmark files were fetched using documented public Hugging Face Hub endpoints via `data_collection/download_datasets.py`, with `.gitattributes` disabling Git line-ending normalization (`data/raw/** -text`). File integrity and path safety (rejecting absolute paths and `..` traversal) are checked by `data_collection/verify_downloads.py`.
+
+A compliant **own YouTube Data API v3** workflow has also been implemented and unit-tested with mocked API responses (zero scraping, zero `yt-dlp`, zero browser automation):
+- Collector: `data_collection/collect_youtube_comments.py` (official `commentThreads.list` endpoint, minimum fields only, PII masking for emails/phones/mentions/URLs, Hindi/Hinglish filter preserving negations & emojis, video-group disjoint Part A ~200 / Part B ~100 split).
+- Retention script: `data_collection/refresh_or_delete_api_data.py` (30-calendar-day raw data deadline warning & deletion, sanitized audit log).
+- Annotation interface: `pages/1_Annotation_Tool.py` (blind Mode A human annotation + 100-row independent overlap Cohen's Kappa; Mode B strictly separated AI-label field).
+- Before-and-after evaluation framework: `src/own_evaluation.py` (artifact hashing, frozen hyperparameter retraining on `orig_train + Part A`, disjoint Part B evaluation, aggregate-only error categories, honest Mode B AI-agreement labeling).
+- **Current status:** Live collection is **NOT YET EXECUTED** (`0` comments collected, `0/300` labelled) — gated pending `YOUTUBE_API_KEY`, explicit Derived Metrics policy approval, and user choice of annotation mode (Mode A vs Mode B). Private API text and `.env` are gitignored and excluded from `dist/UCS551_Final_Submission.zip`.
 
 ## 8. Annotation Methodology
 
@@ -398,9 +406,10 @@ See `reports/references.md`.
     sub = doc.add_paragraph(
         "Using Traditional Machine Learning and a Deep Neural Network Implemented from Scratch (NumPy)\n"
         "UCS551: Conversational AI: Accelerated Data Science — Mini Project Report\n\n"
-        "Name: [NAME]\n"
-        "Roll Number: [ROLL]\n"
-        "Group: [GROUP]\n"
+        "Submitted by:\n"
+        "Tanush Grover – 1024030666\n"
+        "Krish Agrawal – 1024031155\n"
+        "Group: 3C51 (COE)\n\n"
         f"Run Timestamp (UTC): {run_meta['completed_at_utc']} | Python {run_meta['python_version']}"
     )
     sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
