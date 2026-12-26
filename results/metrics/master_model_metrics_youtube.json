@@ -9,8 +9,8 @@
     "recall_weighted": 0.6471,
     "weighted_f1": 0.6352,
     "roc_auc_ovr": 0.8127,
-    "training_time_sec": 28.6061,
-    "inference_time_sec": 0.157303,
+    "training_time_sec": 18.5694,
+    "inference_time_sec": 0.101283,
     "confusion_matrix": [
       [
         174,
@@ -61,8 +61,8 @@
     "recall_weighted": 0.5336,
     "weighted_f1": 0.5357,
     "roc_auc_ovr": 0.6787,
-    "training_time_sec": 77.0548,
-    "inference_time_sec": 0.093239,
+    "training_time_sec": 49.8232,
+    "inference_time_sec": 0.057086,
     "confusion_matrix": [
       [
         105,
@@ -113,8 +113,8 @@
     "recall_weighted": 0.666,
     "weighted_f1": 0.6645,
     "roc_auc_ovr": 0.8314,
-    "training_time_sec": 98.3947,
-    "inference_time_sec": 0.226187,
+    "training_time_sec": 58.7142,
+    "inference_time_sec": 0.132852,
     "confusion_matrix": [
       [
         162,
@@ -165,8 +165,8 @@
     "recall_weighted": 0.6723,
     "weighted_f1": 0.6666,
     "roc_auc_ovr": 0.8375,
-    "training_time_sec": 6.7248,
-    "inference_time_sec": 0.095666,
+    "training_time_sec": 4.2349,
+    "inference_time_sec": 0.056606,
     "confusion_matrix": [
       [
         170,
@@ -217,8 +217,8 @@
     "recall_weighted": 0.6807,
     "weighted_f1": 0.6765,
     "roc_auc_ovr": 0.8303,
-    "training_time_sec": 5.4384,
-    "inference_time_sec": 0.084574,
+    "training_time_sec": 3.438,
+    "inference_time_sec": 0.057511,
     "confusion_matrix": [
       [
         165,
@@ -269,8 +269,8 @@
     "recall_weighted": 0.7017,
     "weighted_f1": 0.7016,
     "roc_auc_ovr": 0.8562,
-    "training_time_sec": 22.4197,
-    "inference_time_sec": 0.085284,
+    "training_time_sec": 14.8651,
+    "inference_time_sec": 0.056334,
     "confusion_matrix": [
       [
         164,
@@ -321,8 +321,8 @@
     "recall_weighted": 0.6912,
     "weighted_f1": 0.6835,
     "roc_auc_ovr": 0.8581,
-    "training_time_sec": 15.4986,
-    "inference_time_sec": 0.093798,
+    "training_time_sec": 9.9622,
+    "inference_time_sec": 0.059137,
     "confusion_matrix": [
       [
         181,
@@ -373,8 +373,8 @@
     "recall_weighted": 0.3004,
     "weighted_f1": 0.3059,
     "roc_auc_ovr": 0.4742,
-    "training_time_sec": 1.022,
-    "inference_time_sec": 0.002457,
+    "training_time_sec": 0.7079,
+    "inference_time_sec": 0.001697,
     "confusion_matrix": [
       [
         72,
@@ -435,8 +435,8 @@
     "recall_weighted": 0.6765,
     "weighted_f1": 0.6732,
     "roc_auc_ovr": 0.8135,
-    "training_time_sec": 7.657,
-    "inference_time_sec": 0.002543,
+    "training_time_sec": 4.5374,
+    "inference_time_sec": 0.001771,
     "confusion_matrix": [
       [
         168,
@@ -497,8 +497,8 @@
     "recall_weighted": 0.5273,
     "weighted_f1": 0.5305,
     "roc_auc_ovr": 0.6991,
-    "training_time_sec": 1.606,
-    "inference_time_sec": 0.002395,
+    "training_time_sec": 1.037,
+    "inference_time_sec": 0.001631,
     "confusion_matrix": [
       [
         119,
@@ -559,8 +559,8 @@
     "recall_weighted": 0.6786,
     "weighted_f1": 0.6769,
     "roc_auc_ovr": 0.8146,
-    "training_time_sec": 1.651,
-    "inference_time_sec": 0.003033,
+    "training_time_sec": 1.1186,
+    "inference_time_sec": 0.00179,
     "confusion_matrix": [
       [
         164,
@@ -621,8 +621,8 @@
     "recall_weighted": 0.6618,
     "weighted_f1": 0.6592,
     "roc_auc_ovr": 0.8047,
-    "training_time_sec": 2.0285,
-    "inference_time_sec": 0.00262,
+    "training_time_sec": 1.3546,
+    "inference_time_sec": 0.00177,
     "confusion_matrix": [
       [
         162,
@@ -683,8 +683,8 @@
     "recall_weighted": 0.6849,
     "weighted_f1": 0.6819,
     "roc_auc_ovr": 0.8131,
-    "training_time_sec": 2.5269,
-    "inference_time_sec": 0.004357,
+    "training_time_sec": 1.5837,
+    "inference_time_sec": 0.001901,
     "confusion_matrix": [
       [
         167,
@@ -745,8 +745,8 @@
     "recall_weighted": 0.6555,
     "weighted_f1": 0.6565,
     "roc_auc_ovr": 0.8154,
-    "training_time_sec": 0.6351,
-    "inference_time_sec": 0.002923,
+    "training_time_sec": 0.3775,
+    "inference_time_sec": 0.001644,
     "confusion_matrix": [
       [
         147,
@@ -809,7 +809,7 @@
       "epochs_run": 13,
       "best_epoch": 3,
       "total_updates": 234,
-      "training_time_sec": 0.6351,
+      "training_time_sec": 0.3775,
       "params_count": 40579
     }
   }

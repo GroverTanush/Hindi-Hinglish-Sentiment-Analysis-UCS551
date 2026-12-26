@@ -349,3 +349,54 @@ def plot_feature_comparison(feat_df: pd.DataFrame, out_path: Path) -> Path:
     ax.set_xlabel("Validation Macro F1 (Logistic Regression probe)")
     ax.set_title("Feature Representation, Selection & Dimensionality Reduction Comparison", fontweight="bold")
     return _save(fig, out_path)
+
+
+def plot_optimizer_metrics_summary(opt_df: pd.DataFrame, out_path: Path) -> Path:
+    """3-panel summary: Validation Macro F1, Training Time, and Parameter Updates."""
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6))
+    labels = opt_df["model"].str.replace("DNN – ", "", regex=False)
+    colors = [OPTIMIZER_COLORS.get(k, "#34495E") for k in opt_df["optimizer"]]
+
+    b1 = axes[0].bar(labels, opt_df["val_macro_f1"], color=colors)
+    axes[0].bar_label(b1, fmt="%.3f", fontsize=8, padding=2)
+    axes[0].set_ylim(0, min(1.0, float(opt_df["val_macro_f1"].max()) + 0.14))
+    axes[0].set_title("Validation Macro F1 (Fixed LR)", fontweight="bold")
+    axes[0].set_ylabel("Macro F1")
+    axes[0].tick_params(axis="x", rotation=25)
+
+    b2 = axes[1].bar(labels, opt_df["training_time_sec"], color=colors)
+    axes[1].bar_label(b2, fmt="%.2fs", fontsize=8, padding=2)
+    axes[1].set_title("Training Time (seconds)", fontweight="bold")
+    axes[1].set_ylabel("Seconds")
+    axes[1].tick_params(axis="x", rotation=25)
+
+    b3 = axes[2].bar(labels, opt_df["num_updates"], color=colors)
+    axes[2].bar_label(b3, fmt="%d", fontsize=8, padding=2)
+    axes[2].set_yscale("log")
+    axes[2].set_title("Parameter Update Count (log scale)", fontweight="bold")
+    axes[2].set_ylabel("Updates")
+    axes[2].tick_params(axis="x", rotation=25)
+
+    fig.suptitle("Six Scratch Optimizers: Validation F1, Runtime & Unequal Update Budgets", fontsize=13, fontweight="bold", y=1.02)
+    return _save(fig, out_path)
+
+
+def plot_hyperparameter_search(rs_df: pd.DataFrame, out_path: Path) -> Path:
+    """Plot validation Macro F1 across Random Search trials and by optimizer."""
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6))
+    df_s = rs_df.sort_values("val_macro_f1", ascending=True)
+    axes[0].barh(df_s["trial"].astype(str).radd("T"), df_s["val_macro_f1"], color=sns.color_palette("viridis", len(df_s)))
+    axes[0].set_title("Random Search Trials (Val Macro F1)", fontweight="bold")
+    axes[0].set_xlabel("Validation Macro F1")
+    axes[0].set_ylabel("Trial ID")
+    axes[0].tick_params(axis="y", labelsize=8)
+
+    opt_order = rs_df.groupby("optimizer")["val_macro_f1"].median().sort_values(ascending=False).index
+    sns.boxplot(data=rs_df, x="optimizer", y="val_macro_f1", order=opt_order, hue="optimizer", legend=False, palette="Set2", ax=axes[1])
+    sns.stripplot(data=rs_df, x="optimizer", y="val_macro_f1", order=opt_order, color="#2C3E50", size=5, alpha=0.8, ax=axes[1])
+    axes[1].set_title("Trial Validation Macro F1 by Optimizer", fontweight="bold")
+    axes[1].set_xlabel("Optimizer")
+    axes[1].set_ylabel("Validation Macro F1")
+
+    fig.suptitle("Limited Random Search Hyperparameter Tuning Results (24 Trials)", fontsize=13, fontweight="bold", y=1.02)
+    return _save(fig, out_path)

@@ -1,11 +1,11 @@
-"""Package and verify UCS551_Final_Submission.zip cleanly.
+"""Package and verify dist/UCS551_Final_Submission.zip cleanly.
 
 Respects dataset redistribution rules:
 - Includes CC-BY-4.0 raw datasets (youtube_hinglish, sentihin_2500).
-- Excludes OpenRAIL benchmark mirror (sentimix_2020), rejected/overlapping raw
-  repos, and the 58 MB raw iam-tsr file (processed 2,999-row sample & full
-  reproducible downloader are included).
-- Excludes caches, __pycache__, temp files, and secrets.
+- Excludes OpenRAIL benchmark mirror (sentimix_2020), raw Zenodo/Process-Venue/
+  rejected/overlapping raw folders under data/raw/additional_sources/, and the
+  58 MB raw iam-tsr file (all reproducible via download_datasets.py).
+- Excludes caches, __pycache__, .venv, .git, dist/, temp files, and secrets.
 """
 
 from __future__ import annotations
@@ -14,7 +14,8 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ZIP_PATH = ROOT / "UCS551_Final_Submission.zip"
+DIST_DIR = ROOT / "dist"
+ZIP_PATH = DIST_DIR / "UCS551_Final_Submission.zip"
 
 EXCLUDE_SUBSTRINGS = (
     "__pycache__",
@@ -23,6 +24,8 @@ EXCLUDE_SUBSTRINGS = (
     ".venv",
     ".git\\",
     ".git/",
+    "dist\\",
+    "dist/",
     "audit\\run1",
     "audit/run1",
     "audit\\run2",
@@ -51,6 +54,7 @@ def should_include(path: Path) -> bool:
 
 
 def main() -> int:
+    DIST_DIR.mkdir(parents=True, exist_ok=True)
     if ZIP_PATH.exists():
         ZIP_PATH.unlink()
 
@@ -60,7 +64,6 @@ def main() -> int:
             arcname = f"Hindi_Hinglish_Sentiment_Analysis/{fp.relative_to(ROOT).as_posix()}"
             zf.write(fp, arcname=arcname)
 
-    # Verify ZIP integrity
     with zipfile.ZipFile(ZIP_PATH, "r") as zf:
         bad = zf.testzip()
         assert bad is None, f"Corrupted entry in ZIP: {bad}"
@@ -70,31 +73,49 @@ def main() -> int:
     print(f"Created {ZIP_PATH}")
     print(f"Entries: {len(names)} | Size: {size_mb:.2f} MB | Integrity check: PASSED")
 
-    # Sanity check key deliverables inside ZIP
     must_have = [
         "data/raw/youtube_hinglish/yt_hinglish_comments_dataset.csv",
         "data/raw/hindi_sentiment/sentihin_2500/train.csv",
         "data/processed/youtube_hinglish_clean.csv",
         "data/processed/combined_hindi_hinglish_clean.csv",
+        "data/processed/unified_hindi_hinglish_dataset.csv",
+        "data/data_sources.csv",
         "data/DATASET_CATALOG.md",
+        "data/annotation_guidelines.md",
+        "data/annotation_template.csv",
         "data_collection/download_datasets.py",
+        "pages/1_Annotation_Tool.py",
+        "src/annotation.py",
+        "src/eda_pipeline.py",
+        "src/task3_features.py",
         "src/neural_network.py",
         "src/optimizers.py",
         "src/regularization.py",
-        "notebooks/04_DNN_From_Scratch.ipynb",
-        "notebooks/05_Optimizer_Comparison.ipynb",
         "models/yt_pipeline_logistic_regression.joblib",
         "models/yt_pipeline_svm.joblib",
         "models/yt_best_dnn.npz",
+        "notebooks/01_EDA.ipynb",
+        "notebooks/02_Preprocessing_Features.ipynb",
+        "notebooks/03_Traditional_ML.ipynb",
+        "notebooks/04_DNN_From_Scratch.ipynb",
+        "notebooks/05_Optimizer_Comparison.ipynb",
+        "notebooks/06_Hyperparameter_Tuning.ipynb",
+        "notebooks/07_Final_Evaluation.ipynb",
+        "results/eda/eda_01_class_distribution.png",
+        "results/tables/task3_feature_comparison.csv",
         "results/tables/regularization_sweeps.csv",
-        "results/metrics/run_metadata.json",
+        "results/tables/dnn_hyperparameter_search.csv",
+        "results/error_analysis/misclassified_samples.csv",
         "results/plots/mandatory_01_optimizer_comparison.png",
         "results/plots/mandatory_02_overfitting_loss_curve.png",
         "results/plots/mandatory_03_activation_comparison.png",
         "results/plots/mandatory_04_ml_vs_dnn_comparison.png",
+        "results/plots/optimizer_metrics_summary.png",
+        "results/plots/hyperparameter_search_results.png",
         "reports/final_report.md",
         "reports/final_report.docx",
         "reports/DNN_IMPLEMENTATION_VERIFICATION.md",
+        "FINAL_ACCEPTANCE_REPORT.md",
         "README.md",
         "requirements.txt",
         "LICENSES_AND_ATTRIBUTION.md",

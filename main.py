@@ -75,8 +75,10 @@ from src.visualization import (
     plot_class_distribution,
     plot_confusion_matrix_grid,
     plot_feature_comparison,
+    plot_hyperparameter_search,
     plot_ml_vs_dnn,
     plot_optimizer_comparison_mandatory,
+    plot_optimizer_metrics_summary,
     plot_overfitting_curves,
     plot_regularization_comparison,
     plot_script_distribution,
@@ -493,9 +495,11 @@ def run_scratch_dnn_experiments(
     best_opt_name = best_opt_row["model"]
     print(f"  ==> Best optimizer selected via VALIDATION Macro F1: {best_opt_name} (val_F1={best_opt_row['val_macro_f1']:.4f})")
 
-    pd.DataFrame(opt_rows).drop(columns=["confusion_matrix", "per_class"]).to_csv(TABLES_DIR / "optimizer_comparison.csv", index=False)
+    opt_df_out = pd.DataFrame(opt_rows).drop(columns=["confusion_matrix", "per_class"])
+    opt_df_out.to_csv(TABLES_DIR / "optimizer_comparison.csv", index=False)
     plot_optimizer_comparison_mandatory(opt_histories, PLOTS_DIR / "mandatory_01_optimizer_comparison.png")
     plot_all_six_optimizers(opt_histories, PLOTS_DIR / "all_six_optimizers_comparison.png")
+    plot_optimizer_metrics_summary(opt_df_out, PLOTS_DIR / "optimizer_metrics_summary.png")
 
     # B. Activation Function Comparison (validation only)
     print("  -- B. Activation Function Comparison (Sigmoid, Tanh, ReLU, Leaky ReLU) --")
@@ -691,7 +695,10 @@ def run_scratch_dnn_experiments(
         class_weight=cw,
         verbose=True,
     )
-    pd.DataFrame(rs_records).to_csv(TABLES_DIR / "dnn_random_search_results.csv", index=False)
+    rs_df_out = pd.DataFrame(rs_records)
+    rs_df_out.to_csv(TABLES_DIR / "dnn_random_search_results.csv", index=False)
+    rs_df_out.to_csv(TABLES_DIR / "dnn_hyperparameter_search.csv", index=False)
+    plot_hyperparameter_search(rs_df_out, PLOTS_DIR / "hyperparameter_search_results.png")
     save_json(rs_best, METRICS_DIR / "dnn_best_hyperparams.json")
 
     y_pred_b, y_proba_b, inf_t_b = timed_predict(best_dnn_rs, X_te_d)
@@ -988,6 +995,7 @@ def main() -> int:
     dnn_pred, dnn_proba, _ = timed_predict(best_dnn, feat["X_te_dnn"])
     err_dnn = build_error_analysis_df(yt_te, yt_te["label_id"].to_numpy(), dnn_pred, dnn_proba, ID_TO_LABEL, model_name="DNN – Best Val Config")
     err_dnn.to_csv(ERROR_ANALYSIS_DIR / "errors_best_dnn_youtube.csv", index=False, encoding="utf-8")
+    pd.concat([err_ml, err_dnn], ignore_index=True).to_csv(ERROR_ANALYSIS_DIR / "misclassified_samples.csv", index=False, encoding="utf-8")
 
     def summarize_tags(df_err: pd.DataFrame) -> dict[str, int]:
         c: Counter[str] = Counter()
