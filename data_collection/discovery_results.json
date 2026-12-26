@@ -1,15 +1,21 @@
 {
-  "discovered_at_utc": "2026-12-24T08:05:32.869794+00:00",
+  "discovered_at_utc": "2026-12-26T16:11:29.068664+00:00",
+  "total_hf_inspected": 11,
+  "total_github_inspected": 3,
+  "total_zenodo_queries": 2,
   "hf_candidates": [
     {
       "repo_id": "shae2977/hinglish-youtube-sentiments-dataset",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/shae2977/hinglish-youtube-sentiments-dataset",
       "accessible": true,
       "status": "OK",
+      "revision_sha": "84abda5e30d082a66c251fc46513cb89ce866cbb",
+      "last_modified": "2026-05-31T17:37:07.000Z",
       "author": "shae2977",
-      "downloads": 238,
+      "downloads": 246,
       "likes": 1,
       "gated": false,
-      "license": "cc-by-4.0",
       "card_license": "cc-by-4.0",
       "language": [
         "hi",
@@ -48,19 +54,17 @@
       "readme_excerpt": "---\nlicense: cc-by-4.0\nlanguage:\n- hi\n- en\ntags:\n- hinglish\n- youtube\n- sentiment-analysis\npretty_name: b\nsize_categories:\n- 1K<n<10K\n---\n# Hinglish YouTube Comments Sentiment Dataset\n\nA manually annotated dataset of 3,190 Hinglish YouTube comments for 3-class sentiment classification. Hinglish is the code-mixed Hindi-English language used by hundreds of millions of Indians online — written in Roman script, mixing Hindi and English words fluidly within the same sentence.\n\nThis dataset was created because no sufficiently large, cleanly annotated Hinglish sentiment dataset existed for YouTube comment data specifically.\n\n## Dataset details\n\n| Property | Value |\n|---|---|\n| Total samples | 3,190 |\n| Classes | Negative, Neutral, Positive |\n| Language | Hinglish (code-mixed Hindi-English, Roman script) |\n| Source | YouTube comments |\n| Domain | Indian general entertainment (Bollywood, music, comedy, cooking) |\n| Annotation tool | Label Studio |\n\n## Class distribution\n\n| Class | Count | Percentage |\n|---|---|---|\n| Negative | 1,427 | 44.73% |\n| Neutral | 770 | 24.14% |\n| Positive | 993 | 31.13% |\n\n\n## Data collection\n\n- Comments were scraped from YouTube videos in the Indian general entertainment space, including Bollywood, music, comedy, and cooking content.\n- Comments were filtered to include only those written primarily in Roman script Hinglish. Pure English and pure Devanagari Hindi comments were excluded.\n\n## Annotation\n\nAnnotation was done manually using [Label Studio](https://labelstud.io/). Each comment was labeled either Positive, Negative or Neutral.\n\n## Usage\n\n```python\nfrom datasets import load_dataset\n\ndataset = load_dataset(\"shae2977/hinglish-youtube-comments-dataset\")\n```\n\n## Related model\n\nA fine-tuned XLM-RoBERTa model trained on this dataset is available at:\n[shae2977/xlm-roberta-hinglish-sentiment-analysis](https://huggingface.co/shae2977/xlm-roberta-hinglish-sentiment-analysis)\n\n| Model | Weighted F1 |\n|---|---|\n| VADER (baseline) | 0.39 |\n| XLM-RoBERTa (fine-tuned on this dataset) | 0.67 |\n\n## Limitations\n\n- Annotated by a single annotator — no inter-annotator agreement score available\n- Domain is limited to general entertainment; may not generalize to sports, news, or politics\n- Neutral class is underrepresented and harder to classify consistently\n- No specific time period recorded for scraped comments\n\n## Author\n\nCreated by [shae2977](https://huggingface.co/shae2977)"
     },
     {
-      "repo_id": "shae2977/hinglish-youtube-comments-dataset",
-      "status": "HTTP 401",
-      "accessible": false
-    },
-    {
       "repo_id": "MLap/SentiHin-2500",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/MLap/SentiHin-2500",
       "accessible": true,
       "status": "OK",
+      "revision_sha": "e9689e24b7f0e9fa15792fc35598e4464f887219",
+      "last_modified": "2025-10-13T15:35:16.000Z",
       "author": "MLap",
-      "downloads": 22,
+      "downloads": 28,
       "likes": 0,
       "gated": false,
-      "license": "cc-by-4.0",
       "card_license": "cc-by-4.0",
       "language": [
         "hi"
@@ -99,13 +103,16 @@
     },
     {
       "repo_id": "iam-tsr/hindi-sentiments",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/iam-tsr/hindi-sentiments",
       "accessible": true,
       "status": "OK",
+      "revision_sha": "42b522fa119028b6eacc7f0da85872938c1af6df",
+      "last_modified": "2026-03-10T08:06:20.000Z",
       "author": "iam-tsr",
-      "downloads": 88,
+      "downloads": 100,
       "likes": 0,
       "gated": false,
-      "license": "mit",
       "card_license": "mit",
       "language": [
         "hi"
@@ -142,31 +149,174 @@
       "readme_excerpt": "---\nlicense: mit\nlabel:\n  Neutral: 0\n  Positive: 1\n  Negative: 2\ntask_categories:\n- text-classification\nlanguage:\n- hi\ntags:\n- hindi\n- sentiment\n---\n\nlabel: {'Neutral': 0, 'Positive': 1, 'Negative': 2}"
     },
     {
-      "repo_id": "yj2773/hinglish11k-sentiment-analysis",
-      "status": "HTTP 401",
-      "accessible": false
+      "repo_id": "RTT1/SentiMix",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/RTT1/SentiMix",
+      "accessible": true,
+      "status": "OK",
+      "revision_sha": "205f0391fc1f10320ec3c10708eaa27e88db04c7",
+      "last_modified": "2022-10-11T05:43:18.000Z",
+      "author": "RTT1",
+      "downloads": 241,
+      "likes": 1,
+      "gated": false,
+      "card_license": "openrail",
+      "language": null,
+      "tags": [
+        "license:openrail",
+        "size_categories:100K<n<1M",
+        "format:text",
+        "modality:text",
+        "library:datasets",
+        "library:mlcroissant",
+        "region:us"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "Hindi_test_unalbelled_conll_updated.txt",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "dev_3k_split_conll.txt",
+          "size": null
+        },
+        {
+          "rfilename": "test_labels_hinglish.txt",
+          "size": null
+        },
+        {
+          "rfilename": "train_14k_split_conll.txt",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlicense: openrail\n---\n"
+    },
+    {
+      "repo_id": "satyapal2240/Hindi-Sentiment-30K",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/satyapal2240/Hindi-Sentiment-30K",
+      "accessible": true,
+      "status": "OK",
+      "revision_sha": "752e49617ffa307028b9c571214d89dd82583edd",
+      "last_modified": "2026-10-08T04:05:05.000Z",
+      "author": "satyapal2240",
+      "downloads": 73,
+      "likes": 0,
+      "gated": false,
+      "card_license": "mit",
+      "language": [
+        "hi"
+      ],
+      "tags": [
+        "task_categories:text-classification",
+        "language:hi",
+        "license:mit",
+        "size_categories:10K<n<100K",
+        "format:csv",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us",
+        "sentiment",
+        "hindi"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "hindi_sentiment_test.csv",
+          "size": null
+        },
+        {
+          "rfilename": "hindi_sentiment_train.csv",
+          "size": null
+        },
+        {
+          "rfilename": "hindi_sentiment_valid.csv",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlanguage:\n- hi\nlicense: mit\ntask_categories:\n- text-classification\ntags:\n- sentiment\n- hindi\n---"
+    },
+    {
+      "repo_id": "Abhishek4896/hindi-english-code-mixed-tweets-sentiment",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/Abhishek4896/hindi-english-code-mixed-tweets-sentiment",
+      "accessible": true,
+      "status": "OK",
+      "revision_sha": "b1770242a5e80c2f98376d6358b8761d6f5a3c27",
+      "last_modified": "2025-10-08T13:29:18.000Z",
+      "author": "Abhishek4896",
+      "downloads": 126,
+      "likes": 0,
+      "gated": false,
+      "card_license": "mit",
+      "language": [
+        "hi",
+        "en"
+      ],
+      "tags": [
+        "task_categories:text-classification",
+        "language:hi",
+        "language:en",
+        "license:mit",
+        "size_categories:n<1K",
+        "format:csv",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us",
+        "nlp",
+        "hinglish",
+        "text-classification",
+        "social-media"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "hindi_english_code_mixed_tweets_sentiment.csv",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlicense: mit\ntask_categories:\n- text-classification\nlanguage:\n- hi\n- en\ntags:\n- nlp\n- hinglish\n- text-classification\n- social-media\npretty_name: Hindi-English Code-Mixed Tweets Sentiment Dataset\nsize_categories:\n- n<1K\n---"
     },
     {
       "repo_id": "ai4bharat/IndicSentiment",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/ai4bharat/IndicSentiment",
       "accessible": true,
       "status": "OK",
+      "revision_sha": "dc8f3f66886531c6897fedffca1e938a68fc5013",
+      "last_modified": "2024-05-06T11:35:15.000Z",
       "author": "ai4bharat",
-      "downloads": 1542,
+      "downloads": 1654,
       "likes": 10,
       "gated": false,
-      "license": [
-        "language:as",
-        "language:bn",
-        "language:hi",
-        "language:kn",
-        "language:mr",
-        "language:ml",
-        "language:or",
-        "language:ta",
-        "language:te",
-        "language:ur",
-        "region:us"
-      ],
       "card_license": null,
       "language": [
         "as",
@@ -326,329 +476,316 @@
       "readme_excerpt": "---\nlanguage:\n- as\n- bn\n- hi\n- kn\n- mr\n- ml\n- or\n- ta\n- te\n- ur\n---\n## Indic Sentiment Analysis\n\n## Description\nThe Indic Sentiment Analysis dataset contains reviews from various categories and sub-categories in multiple Indic languages. Each review is labeled with sentiment polarity (positive, negative, or neutral).\n\n### Dataset Structure\n\n  ## Data Fields\n\n  - CATEGORY: The broad category to which the review belongs.\n  - SUB-CATEGORY: The sub-category within the main category.\n  - PRODUCT: The specific product or service being reviewed.\n  - BRAND: The brand associated with the product or service.\n  - ASPECTS: Different aspects or features of the product or service being reviewed.\n  - ASPECT COMBO: Combinations of aspects that are discussed in the review.\n  - ENGLISH REVIEW: The review text in English.\n  - LABEL: The sentiment label assigned to the review (positive, negative, or neutral).\n  - INDIC REVIEW: The review text translated into various Indic languages.\n\n\n"
     },
     {
-      "repo_id": "Seethal/sentiment_analysis_generic_dataset",
-      "status": "HTTP 401",
-      "accessible": false
-    }
-  ],
-  "hf_search_hits": {
-    "hinglish sentiment": [
-      {
-        "id": "shae2977/hinglish-youtube-sentiments-dataset",
-        "downloads": 238,
-        "likes": 1,
-        "gated": false
-      },
-      {
-        "id": "airzipm/sentiment-dataset-en-hi-hinglish-v2",
-        "downloads": 53,
-        "likes": 0,
-        "gated": false
-      }
-    ],
-    "hindi sentiment": [
-      {
-        "id": "Abhishek4896/hindi-english-code-mixed-tweets-sentiment",
-        "downloads": 135,
-        "likes": 0,
-        "gated": false
-      },
-      {
-        "id": "iam-tsr/hindi-sentiments",
-        "downloads": 88,
-        "likes": 0,
-        "gated": false
-      },
-      {
-        "id": "Process-Venue/Movie_Review_Sentiment_Hindi",
-        "downloads": 79,
-        "likes": 0,
-        "gated": false
-      },
-      {
-        "id": "satyapal2240/Hindi-Sentiment-30K",
-        "downloads": 76,
-        "likes": 0,
-        "gated": false
-      },
-      {
-        "id": "OdiaGenAI/sentiment_analysis_hindi",
-        "downloads": 48,
-        "likes": 2,
-        "gated": false
-      },
-      {
-        "id": "mteb/sentiment_analysis_hindi",
-        "downloads": 48,
-        "likes": 0,
-        "gated": false
-      },
-      {
-        "id": "sepidmnorozy/Hindi_sentiment",
-        "downloads": 37,
-        "likes": 1,
-        "gated": false
-      },
-      {
-        "id": "AjStar101/adaption-hindi-english-sentiment",
-        "downloads": 16,
-        "likes": 0,
-        "gated": false
-      },
-      {
-        "id": "EmmadiVishnu/sentiment_analysis_hindi",
-        "downloads": 7,
-        "likes": 0,
-        "gated": false
-      }
-    ],
-    "sentimix": [
-      {
-        "id": "RTT1/SentiMix",
-        "downloads": 249,
-        "likes": 1,
-        "gated": false
-      }
-    ],
-    "hinglish youtube": [
-      {
-        "id": "shae2977/hinglish-youtube-sentiments-dataset",
-        "downloads": 238,
-        "likes": 1,
-        "gated": false
-      }
-    ]
-  },
-  "github_candidates": [
-    {
-      "repo": "DianaHoefels/SemEval-2020-Task-9",
+      "repo_id": "OdiaGenAI/sentiment_analysis_hindi",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/OdiaGenAI/sentiment_analysis_hindi",
       "accessible": true,
       "status": "OK",
-      "description": "SentiMix Hindi-English",
-      "license": null,
-      "stars": 0,
-      "default_branch": "master",
-      "top_contents": [
+      "revision_sha": "1beac1b941da76a9c51e3e5b39d230fde9a80983",
+      "last_modified": "2023-10-16T14:34:14.000Z",
+      "author": "OdiaGenAI",
+      "downloads": 56,
+      "likes": 2,
+      "gated": false,
+      "card_license": null,
+      "language": [
+        "hi"
+      ],
+      "tags": [
+        "task_categories:text-classification",
+        "language:hi",
+        "size_categories:1K<n<10K",
+        "format:json",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:mlcroissant",
+        "library:polars",
+        "region:us"
+      ],
+      "files": [
         {
-          "name": "Bear_Hoefels_Manolescu_TueMix.pdf",
-          "type": "file",
-          "size": 124229
+          "rfilename": ".gitattributes",
+          "size": null
         },
         {
-          "name": "README.md",
-          "type": "file",
-          "size": 808
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "sentiment_analysis_term_train.jsonl",
+          "size": null
         }
-      ]
+      ],
+      "readme_excerpt": "---\ntask_categories:\n- text-classification\nlanguage:\n- hi\nsize_categories:\n- 1K<n<10K\n---\n\nConventions followed to decide the polarity: -\n\n- labels consisting of a single value are left undisturbed, i.e. if label = 'pos', then it'll be pos\n- labels consisting of multiple values separated by '&' are processed. If all the labels are the same ('pos&pos&pos' or 'neg&neg'), then the shortened form of the multiple label is assigned as the final label. For example, if label = 'pos&pos&pos', then final label will be 'pos'.\n- labels consisting of mixed values ('pos&neg&pos' or 'neg&neu&pos') are rejected.\n\nContributors: -\n- Kusumlata Patiyal"
     },
     {
+      "repo_id": "sepidmnorozy/Hindi_sentiment",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/sepidmnorozy/Hindi_sentiment",
+      "accessible": true,
+      "status": "OK",
+      "revision_sha": "8ebc35a0af9302e82be90332bb67d1a346619b83",
+      "last_modified": "2022-08-06T13:05:14.000Z",
+      "author": "sepidmnorozy",
+      "downloads": 40,
+      "likes": 1,
+      "gated": false,
+      "card_license": null,
+      "language": null,
+      "tags": [
+        "size_categories:n<1K",
+        "format:csv",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "train.csv",
+          "size": null
+        },
+        {
+          "rfilename": "valid.csv",
+          "size": null
+        }
+      ],
+      "readme_excerpt": ""
+    },
+    {
+      "repo_id": "Process-Venue/Movie_Review_Sentiment_Hindi",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/Process-Venue/Movie_Review_Sentiment_Hindi",
+      "accessible": true,
+      "status": "OK",
+      "revision_sha": "995ac397eabfb61f2063adff94a6036976b15b60",
+      "last_modified": "2025-11-26T11:28:27.000Z",
+      "author": "Process-Venue",
+      "downloads": 87,
+      "likes": 0,
+      "gated": false,
+      "card_license": "apache-2.0",
+      "language": [
+        "hi"
+      ],
+      "tags": [
+        "task_categories:text-classification",
+        "language:hi",
+        "license:apache-2.0",
+        "size_categories:1K<n<10K",
+        "format:csv",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:mlcroissant",
+        "library:polars",
+        "region:us",
+        "sentiment-classification",
+        "Hindi",
+        "Movie_Reviews",
+        "HITL",
+        "Annotation",
+        "Double_Pass"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "PROJ_MOVIE_REVIEW'S_SENTIMENT_1000_V1_0004.csv",
+          "size": null
+        },
+        {
+          "rfilename": "PROJ_MOVIE_REVIEW'S_SENTIMENT_1000_V1_0004.xlsx",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\nlicense: apache-2.0\ntask_categories:\n- text-classification\nlanguage:\n- hi\ntags:\n- sentiment-classification\n- Hindi\n- Movie_Reviews\n- HITL\n- Annotation\n- Double_Pass\npretty_name: Movie_Review_Sentiment_Hindi\nsize_categories:\n- 1K<n<10K\n---"
+    },
+    {
+      "repo_id": "airzipm/sentiment-dataset-en-hi-hinglish-v2",
+      "platform": "Hugging Face",
+      "url": "https://huggingface.co/datasets/airzipm/sentiment-dataset-en-hi-hinglish-v2",
+      "accessible": true,
+      "status": "OK",
+      "revision_sha": "6535960f78dcaa081fbabc9203d54b79749a7202",
+      "last_modified": "2026-07-08T04:28:13.000Z",
+      "author": "airzipm",
+      "downloads": 43,
+      "likes": 0,
+      "gated": false,
+      "card_license": null,
+      "language": null,
+      "tags": [
+        "size_categories:100K<n<1M",
+        "format:parquet",
+        "format:optimized-parquet",
+        "modality:text",
+        "library:datasets",
+        "library:pandas",
+        "library:polars",
+        "library:mlcroissant",
+        "region:us"
+      ],
+      "files": [
+        {
+          "rfilename": ".gitattributes",
+          "size": null
+        },
+        {
+          "rfilename": "README.md",
+          "size": null
+        },
+        {
+          "rfilename": "data/test-00000-of-00001.parquet",
+          "size": null
+        },
+        {
+          "rfilename": "data/train-00000-of-00001.parquet",
+          "size": null
+        },
+        {
+          "rfilename": "data/validation-00000-of-00001.parquet",
+          "size": null
+        }
+      ],
+      "readme_excerpt": "---\ndataset_info:\n  features:\n  - name: text\n    dtype: large_string\n  - name: label\n    dtype: int64\n  splits:\n  - name: train\n    num_bytes: 33940362\n    num_examples: 96761\n  - name: validation\n    num_bytes: 2930309\n    num_examples: 8538\n  - name: test\n    num_bytes: 3020575\n    num_examples: 8538\n  download_size: 26072339\n  dataset_size: 39891246\nconfigs:\n- config_name: default\n  data_files:\n  - split: train\n    path: data/train-*\n  - split: validation\n    path: data/validation-*\n  - split: test\n    path: data/test-*\n---\n"
+    }
+  ],
+  "github_candidates": [
+    {
       "repo": "singhnivedita/SemEval2020-Task9",
+      "platform": "GitHub",
+      "url": "https://github.com/singhnivedita/SemEval2020-Task9",
       "accessible": true,
       "status": "OK",
       "description": "Official submission to SemEval 2020 Task 9 SentiMix: Sentiment Analysis for Code-Mixed Social Media Text. System name: NITS-Hinglish. The task is to predict the sentiment of a given code-mixed tweet. The sentiment labels are positive, negative, or neutral, and the code-mixed languages will be English-Hindi. ",
       "license": null,
       "stars": 7,
       "default_branch": "master",
-      "top_contents": [
-        {
-          "name": "Experiment Codes",
-          "type": "dir",
-          "size": 0
-        },
-        {
-          "name": "Fully Processed Datasets",
-          "type": "dir",
-          "size": 0
-        },
-        {
-          "name": "Images",
-          "type": "dir",
-          "size": 0
-        },
-        {
-          "name": "Pre Processing Code",
-          "type": "dir",
-          "size": 0
-        }
-      ]
+      "pushed_at": "2020-07-06T16:36:39Z"
     },
     {
       "repo": "asking28/sentimix2020",
+      "platform": "GitHub",
+      "url": "https://github.com/asking28/sentimix2020",
       "accessible": true,
       "status": "OK",
       "description": "Sentimix SemEval",
       "license": null,
       "stars": 4,
       "default_branch": "master",
-      "top_contents": [
-        {
-          "name": ".ipynb_checkpoints",
-          "type": "dir",
-          "size": 0
-        },
-        {
-          "name": "Offenseval",
-          "type": "dir",
-          "size": 0
-        },
-        {
-          "name": "README.md",
-          "type": "file",
-          "size": 2557
-        },
-        {
-          "name": "Sentimix",
-          "type": "dir",
-          "size": 0
-        }
-      ]
+      "pushed_at": "2021-03-07T08:57:30Z"
     },
     {
       "repo": "vipul-khatana/Hinglish-Sentiment-Analysis",
+      "platform": "GitHub",
+      "url": "https://github.com/vipul-khatana/Hinglish-Sentiment-Analysis",
       "accessible": true,
       "status": "OK",
       "description": "In this project we work on the sentiment analysis of Hinglish tweets, which are the tweets written entirely in Latin script but containing slang words from English and Hindi. Hinglish is a very famous and an informal language of India.",
       "license": "MIT",
       "stars": 29,
       "default_branch": "master",
-      "top_contents": [
-        {
-          "name": "HSWN.py",
-          "type": "file",
-          "size": 847
-        },
-        {
-          "name": "HSWN.txt",
-          "type": "file",
-          "size": 298349
-        },
-        {
-          "name": "LICENSE",
-          "type": "file",
-          "size": 1070
-        },
-        {
-          "name": "MF.py",
-          "type": "file",
-          "size": 754
-        },
-        {
-          "name": "README.md",
-          "type": "file",
-          "size": 5344
-        },
-        {
-          "name": "algo.py",
-          "type": "file",
-          "size": 843
-        },
-        {
-          "name": "cdacm-model",
-          "type": "dir",
-          "size": 0
-        },
-        {
-          "name": "cdacm-postagger.sh",
-          "type": "file",
-          "size": 173
-        },
-        {
-          "name": "hinglish.xlsx",
-          "type": "file",
-          "size": 6166
-        },
-        {
-          "name": "main.py",
-          "type": "file",
-          "size": 1921
-        },
-        {
-          "name": "moduleeng.py",
-          "type": "file",
-          "size": 1066
-        },
-        {
-          "name": "preprocess.py",
-          "type": "file",
-          "size": 559
-        },
-        {
-          "name": "stanford-postagger.jar",
-          "type": "file",
-          "size": 1505645
-        },
-        {
-          "name": "stopwords.txt",
-          "type": "file",
-          "size": 964
-        },
-        {
-          "name": "tag-request.sh",
-          "type": "file",
-          "size": 267
-        },
-        {
-          "name": "tagger.py",
-          "type": "file",
-          "size": 326
-        },
-        {
-          "name": "translate.py",
-          "type": "file",
-          "size": 224
-        }
-      ]
-    },
-    {
-      "repo": "nirantk/hindi2vec",
-      "accessible": true,
-      "status": "OK",
-      "description": "State-of-the-Art Language Modeling and Text Classification in Hindi Language",
-      "license": "MIT",
-      "stars": 217,
-      "default_branch": "master",
-      "top_contents": [
-        {
-          "name": ".gitignore",
-          "type": "file",
-          "size": 1183
-        },
-        {
-          "name": "Hindi-Language-Modeling.ipynb",
-          "type": "file",
-          "size": 80735
-        },
-        {
-          "name": "LICENSE",
-          "type": "file",
-          "size": 1063
-        },
-        {
-          "name": "README.md",
-          "type": "file",
-          "size": 2535
-        },
-        {
-          "name": "_config.yml",
-          "type": "file",
-          "size": 25
-        },
-        {
-          "name": "assets",
-          "type": "dir",
-          "size": 0
-        },
-        {
-          "name": "create_wikitext_stanfordnlp.py",
-          "type": "file",
-          "size": 5095
-        },
-        {
-          "name": "hiwiki_lm.ipynb",
-          "type": "file",
-          "size": 93177
-        }
-      ]
+      "pushed_at": "2017-12-03T16:35:50Z"
     }
-  ]
+  ],
+  "zenodo_search_hits": {
+    "hindi sentiment analysis": [
+      {
+        "id": 4159573,
+        "title": "Emoji Sentiment Lexicons",
+        "doi": "10.5281/zenodo.4159573",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/4159573"
+      },
+      {
+        "id": 4477881,
+        "title": "Sentiment analysis in Galaxy with IMDB movie review dataset",
+        "doi": "10.5281/zenodo.4477881",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/4477881"
+      },
+      {
+        "id": 15719185,
+        "title": "Analysis of the Influence of AI Chatbots on Customer Satisfaction in E-Commerce",
+        "doi": "10.5281/zenodo.15719185",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/15719185"
+      },
+      {
+        "id": 20172266,
+        "title": "MTASA",
+        "doi": "10.5281/zenodo.20172266",
+        "license": "cc-by-4.0",
+        "access_right": "embargoed",
+        "url": "https://zenodo.org/records/20172266"
+      },
+      {
+        "id": 18489580,
+        "title": "Dataset Grock misuse X 2025-2026",
+        "doi": "10.5281/zenodo.18489580",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/18489580"
+      }
+    ],
+    "hinglish sentiment": [
+      {
+        "id": 24370062,
+        "title": "THE USE OF HINGLISH IN CONTEMPORARY INDIAN SOCIETY: A SOCIOLINGUISTIC ANALYSIS OF HINDI-ENGLISH CODE-SWITCHING IN BOLLYWOOD AND SOCIAL MEDIA",
+        "doi": "10.5281/zenodo.24370062",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/24370062"
+      },
+      {
+        "id": 24457797,
+        "title": "THE INFLUENCE OF ENGLISH ON MODERN HINDI: LINGUISTIC ADAPTATION OR LOSS OF ORIGINALITY?",
+        "doi": "10.5281/zenodo.24457797",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/24457797"
+      },
+      {
+        "id": 2841848,
+        "title": "Youtube cookery channels viewers comments in Hinglish",
+        "doi": "10.5281/zenodo.2841848",
+        "license": "odc-by",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/2841848"
+      },
+      {
+        "id": 24445882,
+        "title": "THE INFLUENCE OF ENGLISH ON MODERN HINDI: LINGUISTIC CHANGES AND CULTURAL TRANSFORMATION",
+        "doi": "10.5281/zenodo.24445882",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/24445882"
+      },
+      {
+        "id": 4159573,
+        "title": "Emoji Sentiment Lexicons",
+        "doi": "10.5281/zenodo.4159573",
+        "license": "cc-by-4.0",
+        "access_right": "open",
+        "url": "https://zenodo.org/records/4159573"
+      }
+    ]
+  }
 }
