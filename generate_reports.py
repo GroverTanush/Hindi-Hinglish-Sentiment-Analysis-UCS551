@@ -80,6 +80,11 @@ def build_reports() -> None:
     cross_df = pd.read_csv(TABLES / "cross_domain_generalization.csv")
     prep_df = pd.read_csv(TABLES / "preprocessing_ablation.csv")
     rs_df = pd.read_csv(TABLES / "dnn_random_search_results.csv")
+    task3_df = pd.read_csv(TABLES / "task3_feature_comparison.csv")
+    sw_df = pd.read_csv(TABLES / "stopword_ablation_validation.csv")
+    sources_df = pd.read_csv(ROOT / "data" / "data_sources.csv")
+    task1_meta = json.loads((ROOT / "data" / "processed" / "task1_metadata.json").read_text(encoding="utf-8"))
+    task3_diag = json.loads((METRICS / "task3_diagnostics.json").read_text(encoding="utf-8"))
 
     eda = json.loads((METRICS / "eda_summary.json").read_text(encoding="utf-8"))
     gc = json.loads((METRICS / "gradient_check_results.json").read_text(encoding="utf-8"))
@@ -232,19 +237,27 @@ No private participant data or API credentials are stored. Conflicting labels on
 - **YouTube Hinglish ({yt_n:,} clean rows, {eda['youtube_hinglish']['unique_videos']} videos):** Mean word length = {eda['youtube_hinglish']['mean_word_len']} (median {eda['youtube_hinglish']['median_word_len']}, max {eda['youtube_hinglish']['max_word_len']}), {eda['youtube_hinglish']['pct_with_emoji']}% contain emojis. Class counts: {eda['youtube_hinglish']['class_counts']}.
 - **Combined Core ({comb_n:,} clean rows):** By source = {eda['combined_core']['by_source']}; by script = {eda['combined_core']['by_script']}; class counts = {eda['combined_core']['class_counts']}.
 
-## 11. Preprocessing & Validation-Only Ablation
+## 11. Preprocessing, 3-Way Stopword & Validation-Only Ablations
 
 Implemented in `src/preprocessing.py`: Unicode NFC normalization, HTML/URL/mention removal, hashtag retention, elongation collapsing, light Hinglish normalization, and preservation of negations (`nahi`, `nhi`, `नहीं`, `mat`, `not`) and emojis. Evaluated strictly on the **validation set** (never test):
 
 {md_table(prep_df)}
 
+### 3-Way Stopword Ablation (Validation Set Only, Negations Protected)
+
+{md_table(sw_df)}
+
 ## 12. Feature Extraction & Devanagari Tokenization
 
-The multilingual token pattern was fixed to `r"(?u)[\\w\\u0900-\\u0963\\u0966-\\u097F]+|[\\U0001F300-\\U0001FAFF\\u2600-\\u27BF]"` so Devanagari combining marks (matras) stay intact (verified by unit test: NFC `"बहुत बढ़िया"` → `["बहुत", "बढ़िया"]`).
+The multilingual token pattern was fixed to `r"(?u)[\\w\\u0900-\\u0963\\u0966-\\u097F]+|[\\U0001F300-\\U0001FAFF\\u2600-\\u27BF]"` so Devanagari combining marks (matras), conjuncts, and nukta characters stay intact (verified by unit test: NFC `"बहुत बढ़िया"` → `["बहुत", "बढ़िया"]`).
 
-## 13. Feature Selection & Dimensionality Reduction (Validation Set)
+## 13. Feature Selection & Dimensionality Reduction (Task 3 Full Validation Suite)
 
-{md_table(feat_df)}
+Full Task 3 comparison across BoW, TF-IDF, word/char N-grams, Chi-square, Mutual Information, Truncated SVD (`[50, 100, 200, 300]`), and standalone dense PCA on Chi2-500 (fixed `LogisticRegression` baseline; leakage-safe `MultinomialNB` Pipeline 5-fold CV Macro F1 = `{task3_diag['leakage_safe_mnb_5fold_cv_macro_f1']:.4f}`):
+
+{md_table(task3_df[['category', 'config', 'n_features', 'sparsity_pct', 'memory_mb', 'explained_var', 'val_accuracy', 'val_macro_f1']])}
+
+Task 1 provenance expanded to **{len(sources_df)} investigated sources** (`data/data_sources.csv`), including `Process-Venue/Movie_Review_Sentiment_Hindi` (Apache-2.0, double-annotated, published Cohen's Kappa = `{task1_meta['process_venue_published_cohens_kappa']:.4f}`, 3rd class `Mixed != Neutral`) and Zenodo `2841848` (ODC-BY, `{task1_meta['annotation_template_rows']}` unlabelled Hinglish YouTube cookery comments placed in `data/annotation_template.csv` — human annotation status: **`{task1_meta['human_annotation_status']}`**).
 
 Observed validation findings: {bow_tfidf_obs} Character-level `TF-IDF Char (3,5)` scored {tfidf_char_f1:.4f}, and the highest validation configuration was `{best_feat_row['feature_config']}` (`val_macro_f1={best_feat_row['val_macro_f1']:.4f}`, dims={best_feat_row['n_features']}).
 

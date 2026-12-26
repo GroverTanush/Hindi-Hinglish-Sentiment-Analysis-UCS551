@@ -1,11 +1,21 @@
 # Project Status — UCS551 Audit Remediation
 
-**Branch:** `fix/ucs551-audit-remediation`  
-**Last Updated:** 2026-12-24  
+**Branch:** `feat/ucs551-task1-2-3-data-pipeline`  
+**Last Updated:** 2026-12-26  
 **Status Legend:** `Verified` · `Partially verified` · `Pending` · `Not applicable` · `Unable to verify`
 
 | Area | Status | Notes / Evidence |
 |---|---|---|
+| Task 1: Source discovery (>=8 sources), pinned SHAs, downloads | **Verified** | 11 HF (exact SHAs), 3 GitHub, Zenodo queries; 21/21 files SHA-256 verified (`data/data_sources.csv` lists 14 screened sources) |
+| Task 1: Unified 15-field schema & zero PII | **Verified** | `data/processed/unified_hindi_hinglish_dataset.csv` (`8,665 x 15`), tested by `tests/test_task1_2_3.py` |
+| Task 1: Blind dual-annotator tool & Cohen's Kappa | **Verified** | `src/annotation.py`, `pages/1_Annotation_Tool.py`, `data/annotation_guidelines.md`, exact κ verified vs sklearn; Process-Venue ref κ = `0.5262` |
+| Task 1: New 100-row Zenodo human annotation labels | **Pending** | `data/annotation_template.csv` has `0/100` human labels (`pending_human_input`); no LLM/model labels substituted |
+| Task 1: Optional YouTube Data API v3 collection | **Not applicable** | Gated / policy retention (30-day rule) — not performed |
+| Task 2: 10 mandatory EDA plots & cleaning report | **Verified** | All 10 PNGs + `eda_summary_table.csv` + `data_cleaning_report.{json,md}` in `results/eda/` |
+| Task 2: Devanagari matras/conjuncts/nukta tokenization & 3-way stopword ablation | **Verified** | NFC `"बहुत बढ़िया"` → `["बहुत","बढ़िया"]`; `स्वागत/प्रकृति/ज़िंदगी` tested; language-aware stopword removal `0.6783` val Macro F1 |
+| Task 3: BoW/TF-IDF/N-grams/Chi2/MI/SVD `[50-300]`/PCA benchmarks | **Verified** | 20 configs + sparsity % + memory MB + leakage-safe MNB 5-fold CV `0.5993` (`results/tables/task3_feature_comparison.csv`) |
+| Notebooks 01 & 02 executed under `.venv` | **Verified** | Both executed cleanly via `ucs551-venv`; `03`–`07` preserved from verified HEAD |
+| Tests & Regression (Tasks 1–9) | **Verified** | `compileall OK`, `data_loader EXIT=0`, **43/43 pytest passed** (31 regression + 12 Task 1–3), all 7 ML pipelines + Scratch DNN + Streamlit health `ok` |
 | Phase 0: Baseline backup & branch setup | **Verified** | 58 files hashed in `audit/baseline/baseline_manifest.json`; branch `fix/ucs551-audit-remediation` created |
 | Phase 1A: Mini-batch regularization scaling (`reg_samples=n_train`) | **Verified** | `test_minibatch_weighted_gradient_equals_full_batch` (4 configs incl. L1, L2, uneven batches) passed |
 | Phase 1B: Devanagari/Hindi tokenization | **Verified** | NFC `"बहुत बढ़िया"` → `["बहुत", "बढ़िया"]` passed; improved Devanagari/combined F1 |

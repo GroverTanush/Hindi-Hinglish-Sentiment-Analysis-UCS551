@@ -5,7 +5,7 @@
 **Name:** [NAME]  
 **Roll Number:** [ROLL]  
 **Group:** [GROUP]  
-**Run Timestamp (UTC):** 2026-12-24T09:19:13.268694+00:00  
+**Run Timestamp (UTC):** 2026-12-24T10:21:05.710569+00:00  
 **Python Version:** 3.14.1  
 
 ---
@@ -73,7 +73,7 @@ No private participant data or API credentials are stored. Conflicting labels on
 - **YouTube Hinglish (3,170 clean rows, 23 videos):** Mean word length = 15.25 (median 11.0, max 279), 43.34% contain emojis. Class counts: {'Negative': 1420, 'Positive': 983, 'Neutral': 767}.
 - **Combined Core (8,665 clean rows):** By source = {'shae2977_hinglish_youtube': 3170, 'iam_tsr_hindi_sentiments': 2999, 'mlap_sentihin_2500': 2496}; by script = {'Devanagari': 5419, 'Roman': 3172, 'Mixed': 74}; class counts = {'Negative': 3266, 'Positive': 2937, 'Neutral': 2462}.
 
-## 11. Preprocessing & Validation-Only Ablation
+## 11. Preprocessing, 3-Way Stopword & Validation-Only Ablations
 
 Implemented in `src/preprocessing.py`: Unicode NFC normalization, HTML/URL/mention removal, hashtag retention, elongation collapsing, light Hinglish normalization, and preservation of negations (`nahi`, `nhi`, `नहीं`, `mat`, `not`) and emojis. Evaluated strictly on the **validation set** (never test):
 
@@ -86,27 +86,46 @@ Implemented in `src/preprocessing.py`: Unicode NFC normalization, HTML/URL/menti
 | Default + Word-only TF-IDF (1,2) | 0.6632 | 0.6526 |
 | Default + Char-only TF-IDF (3,5) | 0.6674 | 0.6608 |
 
+### 3-Way Stopword Ablation (Validation Set Only, Negations Protected)
+
+| stopword_mode | vocab_features | val_accuracy | val_macro_f1 | val_weighted_f1 |
+|---|---|---|---|---|
+| No stopword removal (negations kept) | 11294 | 0.68 | 0.6712 | 0.6811 |
+| Hindi-only stopwords (negations kept) | 11294 | 0.68 | 0.6712 | 0.6811 |
+| Language-aware HI+Hinglish+EN (negations kept) | 9511 | 0.6884 | 0.6783 | 0.6888 |
+
 ## 12. Feature Extraction & Devanagari Tokenization
 
-The multilingual token pattern was fixed to `r"(?u)[\w\u0900-\u0963\u0966-\u097F]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]"` so Devanagari combining marks (matras) stay intact (verified by unit test: NFC `"बहुत बढ़िया"` → `["बहुत", "बढ़िया"]`).
+The multilingual token pattern was fixed to `r"(?u)[\w\u0900-\u0963\u0966-\u097F]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]"` so Devanagari combining marks (matras), conjuncts, and nukta characters stay intact (verified by unit test: NFC `"बहुत बढ़िया"` → `["बहुत", "बढ़िया"]`).
 
-## 13. Feature Selection & Dimensionality Reduction (Validation Set)
+## 13. Feature Selection & Dimensionality Reduction (Task 3 Full Validation Suite)
 
-| feature_config | n_features | val_accuracy | val_macro_f1 | probe_train_sec |
-|---|---|---|---|---|
-| BoW Word (1,1) | 2433 | 0.6632 | 0.6551 | 0.0858 |
-| BoW Word (1,2) | 5294 | 0.6568 | 0.6455 | 0.2914 |
-| BoW Char (3,5) | 12000 | 0.6442 | 0.6353 | 0.4461 |
-| TF-IDF Word (1,1) | 2433 | 0.6547 | 0.6471 | 0.0424 |
-| TF-IDF Word (1,2) | 5294 | 0.6632 | 0.6526 | 0.1256 |
-| TF-IDF Char (3,5) | 12000 | 0.6674 | 0.6608 | 0.2008 |
-| TF-IDF Word+Char | 11294 | 0.68 | 0.6712 | 0.2284 |
-| TF-IDF W+C + Chi2 (k=1000) | 1000 | 0.6653 | 0.6624 | 0.0367 |
-| TF-IDF W+C + Chi2 (k=2500) | 2500 | 0.6863 | 0.6816 | 0.0449 |
-| TF-IDF W+C + MI (k=1000) | 1000 | 0.6589 | 0.6554 | 0.041 |
-| TF-IDF W+C + SVD (150d, var=0.36) | 150 | 0.6295 | 0.6276 | 0.0176 |
-| TF-IDF W+C + SVD (250d, var=0.47) | 250 | 0.6526 | 0.6479 | 0.0559 |
-| TF-IDF W+C + SVD250 + PCA (150d, var=0.60) | 150 | 0.5789 | 0.5722 | 0.0108 |
+Full Task 3 comparison across BoW, TF-IDF, word/char N-grams, Chi-square, Mutual Information, Truncated SVD (`[50, 100, 200, 300]`), and standalone dense PCA on Chi2-500 (fixed `LogisticRegression` baseline; leakage-safe `MultinomialNB` Pipeline 5-fold CV Macro F1 = `0.5993`):
+
+| category | config | n_features | sparsity_pct | memory_mb | explained_var | val_accuracy | val_macro_f1 |
+|---|---|---|---|---|---|---|---|
+| BoW vs TF-IDF | BoW Word (1,1) | 2433 | 99.52 | 0.307 | — | 0.6632 | 0.6551 |
+| Word vs Char N-grams | BoW Word (1,2) | 5294 | 99.69 | 0.4217 | — | 0.6568 | 0.6455 |
+| Word vs Char N-grams | BoW Char (3,5) | 12000 | 99.14 | 2.626 | — | 0.6442 | 0.6353 |
+| BoW vs TF-IDF | TF-IDF Word (1,1) | 2433 | 99.52 | 0.307 | — | 0.6547 | 0.6471 |
+| Word vs Char N-grams | TF-IDF Word (1,2) | 5294 | 99.69 | 0.4217 | — | 0.6632 | 0.6526 |
+| Word vs Char N-grams | TF-IDF Char (3,5) | 12000 | 99.14 | 2.626 | — | 0.6674 | 0.6608 |
+| Combined | TF-IDF Word (1,2) + Char (3,5) | 11294 | 99.04 | 2.7583 | — | 0.68 | 0.6712 |
+| Feature Selection | TF-IDF W+C + Chi2 (k=500) | 500 | 97.53 | 0.3217 | — | 0.6421 | 0.6404 |
+| Feature Selection | TF-IDF W+C + Chi2 (k=1000) | 1000 | 98.25 | 0.4538 | — | 0.6653 | 0.6624 |
+| Feature Selection | TF-IDF W+C + Chi2 (k=2500) | 2500 | 98.73 | 0.8179 | — | 0.6863 | 0.6816 |
+| Feature Selection | TF-IDF W+C + MI (k=500) | 500 | 95.48 | 0.5824 | — | 0.6379 | 0.6343 |
+| Feature Selection | TF-IDF W+C + MI (k=1000) | 1000 | 96.77 | 0.829 | — | 0.6589 | 0.6554 |
+| Feature Selection | TF-IDF W+C + MI (k=2500) | 2500 | 97.86 | 1.3656 | — | 0.6758 | 0.6703 |
+| Dimensionality Reduction | TruncatedSVD (50d) | 50 | 0.0 | 0.8465 | 0.1781 | 0.6232 | 0.618 |
+| Dimensionality Reduction | TruncatedSVD (100d) | 100 | 0.0 | 1.693 | 0.2782 | 0.6358 | 0.631 |
+| Dimensionality Reduction | TruncatedSVD (200d) | 200 | 0.0 | 3.3859 | 0.4201 | 0.6484 | 0.6447 |
+| Dimensionality Reduction | TruncatedSVD (300d) | 300 | 0.0 | 5.0789 | 0.5226 | 0.6547 | 0.6512 |
+| Dimensionality Reduction | PCA on Chi2-500 (50d) | 50 | 0.0 | 0.4232 | 0.687 | 0.5916 | 0.5922 |
+| Dimensionality Reduction | PCA on Chi2-500 (100d) | 100 | 0.0 | 0.8465 | 0.8381 | 0.6337 | 0.6326 |
+| Dimensionality Reduction | PCA on Chi2-500 (200d) | 200 | 0.0 | 1.693 | 0.9618 | 0.6379 | 0.6366 |
+
+Task 1 provenance expanded to **14 investigated sources** (`data/data_sources.csv`), including `Process-Venue/Movie_Review_Sentiment_Hindi` (Apache-2.0, double-annotated, published Cohen's Kappa = `0.5262`, 3rd class `Mixed != Neutral`) and Zenodo `2841848` (ODC-BY, `100` unlabelled Hinglish YouTube cookery comments placed in `data/annotation_template.csv` — human annotation status: **`pending_human_input`**).
 
 Observed validation findings: BoW Word (1,1) (0.6551) scored slightly higher than TF-IDF Word (1,1) (0.6471) on validation; combining word and character TF-IDF reached 0.6712. Character-level `TF-IDF Char (3,5)` scored 0.6608, and the highest validation configuration was `TF-IDF W+C + Chi2 (k=2500)` (`val_macro_f1=0.6816`, dims=2500).
 
@@ -142,12 +161,12 @@ All six optimizers (`src/optimizers.py`) trained the identical `[250, 64, 32, 3]
 
 | model | learning_rate | batch_size | epochs | num_updates | val_macro_f1 | accuracy | macro_f1 | min_val_loss | loss_std_tail | training_time_sec |
 |---|---|---|---|---|---|---|---|---|---|---|
-| DNN – Batch GD | 0.001 | 2219 | 60 | 60 | 0.3122 | 0.3004 | 0.2903 | 1.2568 | 0.0003 | 1.022 |
-| DNN – SGD | 0.001 | 1 | 20 | 44380 | 0.6306 | 0.6765 | 0.6575 | 0.8265 | 0.0442 | 7.657 |
-| DNN – Mini-Batch GD | 0.001 | 32 | 60 | 4200 | 0.5151 | 0.5273 | 0.5158 | 0.9671 | 0.0035 | 1.606 |
-| DNN – Momentum | 0.001 | 32 | 60 | 4200 | 0.6263 | 0.6786 | 0.6624 | 0.8484 | 0.012 | 1.651 |
-| DNN – RMSProp | 0.001 | 32 | 60 | 4200 | 0.6346 | 0.6618 | 0.6429 | 0.8381 | 0.0601 | 2.0285 |
-| DNN – Adam | 0.001 | 32 | 60 | 4200 | 0.6431 | 0.6849 | 0.6686 | 0.8351 | 0.0132 | 2.5269 |
+| DNN – Batch GD | 0.001 | 2219 | 60 | 60 | 0.3122 | 0.3004 | 0.2903 | 1.2568 | 0.0003 | 0.7079 |
+| DNN – SGD | 0.001 | 1 | 20 | 44380 | 0.6306 | 0.6765 | 0.6575 | 0.8265 | 0.0442 | 4.5374 |
+| DNN – Mini-Batch GD | 0.001 | 32 | 60 | 4200 | 0.5151 | 0.5273 | 0.5158 | 0.9671 | 0.0035 | 1.037 |
+| DNN – Momentum | 0.001 | 32 | 60 | 4200 | 0.6263 | 0.6786 | 0.6624 | 0.8484 | 0.012 | 1.1186 |
+| DNN – RMSProp | 0.001 | 32 | 60 | 4200 | 0.6346 | 0.6618 | 0.6429 | 0.8381 | 0.0601 | 1.3546 |
+| DNN – Adam | 0.001 | 32 | 60 | 4200 | 0.6431 | 0.6849 | 0.6686 | 0.8351 | 0.0132 | 1.5837 |
 
 ## 19. Controlled Systematic Experimentation & Limited Random Search
 
@@ -155,18 +174,18 @@ All six optimizers (`src/optimizers.py`) trained the identical `[250, 64, 32, 3]
 
 | activation | accuracy | macro_f1 | best_val_loss | training_time_sec | init |
 |---|---|---|---|---|---|
-| sigmoid | 0.6463 | 0.6368 | 0.7877 | 1.8458 | xavier |
-| tanh | 0.6568 | 0.6398 | 0.8351 | 1.8272 | xavier |
-| relu | 0.6589 | 0.6495 | 0.8597 | 1.5856 | he |
-| leaky_relu | 0.6568 | 0.6483 | 0.8586 | 1.6595 | he |
+| sigmoid | 0.6463 | 0.6368 | 0.7877 | 1.1842 | xavier |
+| tanh | 0.6568 | 0.6398 | 0.8351 | 1.1774 | xavier |
+| relu | 0.6589 | 0.6495 | 0.8597 | 1.0356 | he |
+| leaky_relu | 0.6568 | 0.6483 | 0.8586 | 1.0895 | he |
 
 - **Weight Initialization Comparison (Validation, ReLU + Adam):**
 
 | initialization | val_accuracy | val_macro_f1 | min_val_loss | training_time_sec |
 |---|---|---|---|---|
-| random | 0.6695 | 0.6603 | 0.8175 | 1.3794 |
-| xavier | 0.6379 | 0.6312 | 0.8527 | 1.5738 |
-| he | 0.6589 | 0.6492 | 0.8597 | 1.4458 |
+| random | 0.6695 | 0.6603 | 0.8175 | 0.9573 |
+| xavier | 0.6379 | 0.6312 | 0.8527 | 0.9332 |
+| he | 0.6589 | 0.6492 | 0.8597 | 0.9252 |
 
 - **Learning Rate Sweep (Validation, genuine He init, Adam):**
 
@@ -181,10 +200,10 @@ All six optimizers (`src/optimizers.py`) trained the identical `[250, 64, 32, 3]
 
 | batch_size | initialization | num_updates | val_accuracy | val_macro_f1 | training_time_sec |
 |---|---|---|---|---|---|
-| 16 | he | 5560 | 0.6484 | 0.6417 | 2.4357 |
-| 32 | he | 2800 | 0.6589 | 0.6492 | 1.5039 |
-| 64 | he | 1400 | 0.6547 | 0.6451 | 1.3586 |
-| 128 | he | 720 | 0.6632 | 0.6542 | 1.0231 |
+| 16 | he | 5560 | 0.6484 | 0.6417 | 1.5396 |
+| 32 | he | 2800 | 0.6589 | 0.6492 | 0.9282 |
+| 64 | he | 1400 | 0.6547 | 0.6451 | 0.6894 |
+| 128 | he | 720 | 0.6632 | 0.6542 | 0.479 |
 
 - **Limited Random Search (24 trials, includes `l2_lambda` and `dropout_rate`):** Selected Trial 23 strictly on validation Macro F1 (tiebreak: min validation CE loss): `hidden_layers=[128, 64]`, `activation=relu`, `initialization=random`, `optimizer=rmsprop`, `lr=0.01`, `batch_size=128`, `l2_lambda=7.0`, `dropout_rate=0.3` (`val_macro_f1=0.6534`, `best_val_loss=0.7949`). This is a **limited Random Search**, not an exhaustive search over the entire combinatorial space.
 
@@ -234,20 +253,20 @@ Unregularized baseline train–val accuracy gap: **`+0.3663`** (min val CE `0.84
 
 | model | accuracy | precision_macro | recall_macro | macro_f1 | weighted_f1 | roc_auc_ovr | training_time_sec | inference_time_sec |
 |---|---|---|---|---|---|---|---|---|
-| KNN | 0.6471 | 0.6488 | 0.6038 | 0.6123 | 0.6352 | 0.8127 | 28.6061 | 0.157303 |
-| Decision Tree | 0.5336 | 0.5442 | 0.5523 | 0.53 | 0.5357 | 0.6787 | 77.0548 | 0.093239 |
-| Random Forest | 0.666 | 0.6557 | 0.6511 | 0.6486 | 0.6645 | 0.8314 | 98.3947 | 0.226187 |
-| Naive Bayes | 0.6723 | 0.665 | 0.6394 | 0.6473 | 0.6666 | 0.8375 | 6.7248 | 0.095666 |
-| Complement NB | 0.6807 | 0.6657 | 0.6532 | 0.6569 | 0.6765 | 0.8303 | 5.4384 | 0.084574 |
-| Logistic Regression | 0.7017 | 0.6878 | 0.6848 | 0.6859 | 0.7016 | 0.8562 | 22.4197 | 0.085284 |
-| SVM | 0.6912 | 0.6924 | 0.6541 | 0.6646 | 0.6835 | 0.8581 | 15.4986 | 0.093798 |
-| DNN – Batch GD | 0.3004 | 0.2938 | 0.2913 | 0.2903 | 0.3059 | 0.4742 | 1.022 | 0.002457 |
-| DNN – SGD | 0.6765 | 0.6653 | 0.6537 | 0.6575 | 0.6732 | 0.8135 | 7.657 | 0.002543 |
-| DNN – Mini-Batch GD | 0.5273 | 0.5152 | 0.5197 | 0.5158 | 0.5305 | 0.6991 | 1.606 | 0.002395 |
-| DNN – Momentum | 0.6786 | 0.6675 | 0.6606 | 0.6624 | 0.6769 | 0.8146 | 1.651 | 0.003033 |
-| DNN – RMSProp | 0.6618 | 0.6508 | 0.6382 | 0.6429 | 0.6592 | 0.8047 | 2.0285 | 0.00262 |
-| DNN – Adam | 0.6849 | 0.6794 | 0.6621 | 0.6686 | 0.6819 | 0.8131 | 2.5269 | 0.004357 |
-| DNN – Best Val Config | 0.6555 | 0.6426 | 0.6469 | 0.6444 | 0.6565 | 0.8154 | 0.6351 | 0.002923 |
+| KNN | 0.6471 | 0.6488 | 0.6038 | 0.6123 | 0.6352 | 0.8127 | 18.5694 | 0.101283 |
+| Decision Tree | 0.5336 | 0.5442 | 0.5523 | 0.53 | 0.5357 | 0.6787 | 49.8232 | 0.057086 |
+| Random Forest | 0.666 | 0.6557 | 0.6511 | 0.6486 | 0.6645 | 0.8314 | 58.7142 | 0.132852 |
+| Naive Bayes | 0.6723 | 0.665 | 0.6394 | 0.6473 | 0.6666 | 0.8375 | 4.2349 | 0.056606 |
+| Complement NB | 0.6807 | 0.6657 | 0.6532 | 0.6569 | 0.6765 | 0.8303 | 3.438 | 0.057511 |
+| Logistic Regression | 0.7017 | 0.6878 | 0.6848 | 0.6859 | 0.7016 | 0.8562 | 14.8651 | 0.056334 |
+| SVM | 0.6912 | 0.6924 | 0.6541 | 0.6646 | 0.6835 | 0.8581 | 9.9622 | 0.059137 |
+| DNN – Batch GD | 0.3004 | 0.2938 | 0.2913 | 0.2903 | 0.3059 | 0.4742 | 0.7079 | 0.001697 |
+| DNN – SGD | 0.6765 | 0.6653 | 0.6537 | 0.6575 | 0.6732 | 0.8135 | 4.5374 | 0.001771 |
+| DNN – Mini-Batch GD | 0.5273 | 0.5152 | 0.5197 | 0.5158 | 0.5305 | 0.6991 | 1.037 | 0.001631 |
+| DNN – Momentum | 0.6786 | 0.6675 | 0.6606 | 0.6624 | 0.6769 | 0.8146 | 1.1186 | 0.00179 |
+| DNN – RMSProp | 0.6618 | 0.6508 | 0.6382 | 0.6429 | 0.6592 | 0.8047 | 1.3546 | 0.00177 |
+| DNN – Adam | 0.6849 | 0.6794 | 0.6621 | 0.6686 | 0.6819 | 0.8131 | 1.5837 | 0.001901 |
+| DNN – Best Val Config | 0.6555 | 0.6426 | 0.6469 | 0.6444 | 0.6565 | 0.8154 | 0.3775 | 0.001644 |
 
 ### Per-Dataset & Combined Benchmarks
 

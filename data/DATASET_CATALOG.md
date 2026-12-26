@@ -44,6 +44,24 @@
 
 ---
 
+### D. Newly Acquired Additional Open-Licensed Sources (Task 1 Expansion)
+
+#### D1. Zenodo 2841848 — YouTube Cookery Channels Viewers Comments in Hinglish (`odc-by`)
+- **URL:** https://zenodo.org/records/2841848 (`record-2841848`)
+- **Files:** `Nishafin.csv` (4,900 rows), `kabitakitchen.csv` (4,900 rows) — 9,800 raw Hinglish YouTube comments (zero usernames/channel IDs).
+- **Original Labels:** 7 intent/topic categories (*Gratitude, About recipe, About video, Praising, Hybrid, Undefined, Suggestions/queries*) — **incompatible** with 3-class sentiment.
+- **Project Role:** Original labels and comment IDs stripped; **100 clean unique comments** exported to `data/annotation_template.csv` for **blind dual human annotation** (`pages/1_Annotation_Tool.py`). Status: **`pending_human_input`**.
+- **Licence / Redistribution:** `ODC-BY` (open access; excluded from default `data/raw/additional_sources` Git rule while clean 100-row template IS tracked).
+
+#### D2. `Process-Venue/Movie_Review_Sentiment_Hindi` (`apache-2.0`)
+- **URL:** https://huggingface.co/datasets/Process-Venue/Movie_Review_Sentiment_Hindi (pinned SHA `995ac397eabfb61f2063adff94a6036976b15b60`)
+- **Count:** 1,000 double-annotated Hindi movie reviews (`Annotator_1`, `Annotator_2`, `IAA`, `Answer`).
+- **Labels:** `सकारात्मक` (Positive: 444), `नकारात्मक` (Negative: 382), **`मिश्रित` (Mixed: 174 — NOT Neutral!)**.
+- **Published Cohen's Kappa (computed from original annotator columns):** `0.5262` (credited strictly to `Process-Venue`, never to the student).
+- **Project Role:** Reference-only corpus demonstrating real dual-annotator IAA; NOT merged into the `Neg/Neu/Pos` sentiment set because `Mixed != Neutral`.
+
+---
+
 ## 2. Optional External Cross-Domain Benchmark
 
 ### D. SemEval-2020 Task 9 SentiMix Hinglish (`RTT1/SentiMix`)

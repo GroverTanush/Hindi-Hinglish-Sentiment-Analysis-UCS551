@@ -34,6 +34,12 @@ Three-class sentiment classification (`Negative`, `Neutral`, `Positive`) compari
 - **Secondary (translated-origin):** `iam-tsr/hindi-sentiments` (MIT) — 2,999-row balanced Devanagari sample (58 MB raw excluded from Git/ZIP; reproducible via `download_datasets.py`).
 - **Optional External Benchmark:** SemEval-2020 Task 9 SentiMix (`RTT1/SentiMix`, OpenRAIL mirror) — excluded from Git/ZIP; pipeline skips cleanly if absent.
 
+## Task 1–3 Pipeline Quickstart (Latest Branch: `feat/ucs551-task1-2-3-data-pipeline`)
+
+- **Task 1 (Data Collection & Annotation):** `data_collection/discover_datasets.py` (11 HF w/ pinned SHAs + 3 GitHub + Zenodo), `download_datasets.py` (retries/backoff), `verify_downloads.py` (21/21 SHA-256 verified), `build_task1_artifacts.py` (`data/data_sources.csv`, 15-field `unified_hindi_hinglish_dataset.csv`, 100-row unlabelled Zenodo `2841848` queue `data/annotation_template.csv`), plus blind dual-annotator UI (`pages/1_Annotation_Tool.py`) & Cohen's Kappa (`src/annotation.py`). *Human labels on the new 100-row queue remain pending.*
+- **Task 2 (EDA & Preprocessing):** `python -m src.eda_pipeline` generates all 10 mandatory plots + `eda_summary_table.csv` + `data_cleaning_report.{json,md}` under `results/eda/`, plus 3-way validation stopword ablation (`results/tables/stopword_ablation_validation.csv`).
+- **Task 3 (Feature Extraction & DR):** `python -m src.task3_features` evaluates 20 configs (BoW, TF-IDF, word/char N-grams, Chi2, MI, TruncatedSVD `[50,100,200,300]`, dense PCA on Chi2-500, sparsity %, memory MB) on validation data only (`results/tables/task3_feature_comparison.csv`).
+
 ## Reproducible Setup & Execution Order
 
 ```powershell
@@ -42,7 +48,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe data_collection/download_datasets.py
 .\.venv\Scripts\python.exe data_collection/verify_downloads.py
 .\.venv\Scripts\python.exe -m src.data_loader
-.\.venv\Scripts\python.exe -m pytest tests/test_all.py -v
+.\.venv\Scripts\python.exe data_collection/build_task1_artifacts.py
+.\.venv\Scripts\python.exe -m src.eda_pipeline
+.\.venv\Scripts\python.exe -m src.task3_features
+.\.venv\Scripts\python.exe -m pytest -v
 .\.venv\Scripts\python.exe main.py
 .\.venv\Scripts\streamlit.exe run app.py
 ```

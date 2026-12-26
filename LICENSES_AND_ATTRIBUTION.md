@@ -6,6 +6,8 @@
 | **SentiHin-2500** | Aman Prakash (`MLap`, 2025) — https://huggingface.co/datasets/MLap/SentiHin-2500 | **CC-BY-4.0** | Yes (raw + processed) |
 | **Hindi Sentiments (`iam-tsr`)** | `iam-tsr` — https://huggingface.co/datasets/iam-tsr/hindi-sentiments | **MIT** | Processed 2,999-row sample only (58 MB raw omitted; reproducible via `download_datasets.py`) |
 | **SemEval-2020 Task 9 SentiMix (Hinglish)** | Patwa et al. (2020), ACL Anthology; mirror https://huggingface.co/datasets/RTT1/SentiMix | **OpenRAIL** (mirror) | **No** (excluded from Git & ZIP) |
+| **YouTube Cookery Channels Viewers Comments in Hinglish** | Zenodo Record `2841848` — https://zenodo.org/records/2841848 | **ODC-BY** | Unlabelled 100-row template included (`data/annotation_template.csv`); raw files reproducible via `download_datasets.py` |
+| **Hindi Movie Review Sentiment (1,000 HITL Double-Pass)** | `Process-Venue` — https://huggingface.co/datasets/Process-Venue/Movie_Review_Sentiment_Hindi | **Apache-2.0** | Reference only (reproducible via `download_datasets.py`; `Mixed != Neutral`) |
 | **Hindi-Sentiment-30K** | `satyapal2240` | **MIT** | Excluded (100% overlap with `iam-tsr`) |
 | **Hindi-English Code-Mixed Tweets** | `Abhishek4896` | **MIT** | Rejected (only 30 unique tweets) |
 
