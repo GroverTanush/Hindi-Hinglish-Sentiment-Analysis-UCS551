@@ -10,6 +10,17 @@ env/
 
 # Submission archive (generated artifact)
 UCS551_Final_Submission.zip
+dist/
+
+# Secrets & local environment files (NEVER commit)
+.env
+.env.local
+.env.*.local
+
+# Private / restricted YouTube Data API v3 comments & annotation progress (NEVER commit)
+data/own_collection/private/
+data/annotation_progress/
+models/retrained_with_part_a/
 
 # Non-redistributable external mirror & rejected/overlapping raw datasets
 # (Reproducible via python data_collection/download_datasets.py)

@@ -1,0 +1,16 @@
+# Annotation Status — Own YouTube Comment Collection
+
+**Last Updated:** 2026-12-26  
+**Project Authors:** Tanush Grover (`1024030666`), Krish Agrawal (`1024031155`) | **Group:** `3C51 (COE)`
+
+| Item | Status | Count | Notes |
+|---|---|---|---|
+| YouTube Data API v3 key (`YOUTUBE_API_KEY`) | **Not configured** | — | Absent in local env and `.env` |
+| Derived Metrics policy approval | **Pending** | — | Required before running live `commentThreads.list` collection |
+| Raw comments collected (`private/`) | **Pending** | `0` | Target: ~1,000 usable comments across 15–25 Indian videos |
+| Annotation queue (`Part_A_Train` / `Part_B_HeldOut`) | **Pending** | `0 / 300` | Video-group disjoint (~200 Part A / ~100 Part B) |
+| Selected annotation mode (Mode A Human vs Mode B AI) | **Awaiting user choice** | — | Recommend Mode A (human annotator) |
+| Human labels completed | **Pending** | `0 / 300` | Zero fabricated labels |
+| 100-row independent human overlap & Cohen's Kappa | **Pending** | `0 / 100` | Not computed until genuine paired human labels exist |
+| AI labels (if Mode B selected) | **Not run** | `0 / 300` | Stored separately from human fields |
+| Existing Zenodo `2841848` template (`data/annotation_template.csv`) | **Pending** | `0 / 100` | Separate ODC-BY public queue preserved from Task 1 |

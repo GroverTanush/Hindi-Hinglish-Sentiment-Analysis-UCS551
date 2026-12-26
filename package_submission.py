@@ -30,6 +30,13 @@ EXCLUDE_SUBSTRINGS = (
     "audit/run1",
     "audit\\run2",
     "audit/run2",
+    ".env",
+    "data\\own_collection\\private",
+    "data/own_collection/private",
+    "data\\annotation_progress",
+    "data/annotation_progress",
+    "models\\retrained_with_part_a",
+    "models/retrained_with_part_a",
     "UCS551_Final_Submission.zip",
     "data\\raw\\additional_sources",
     "data/raw/additional_sources",
@@ -47,7 +54,11 @@ def should_include(path: Path) -> bool:
     rel = str(path.relative_to(ROOT))
     if path.suffix.lower() in EXCLUDE_SUFFIXES:
         return False
+    if path.name == ".env" or path.name.startswith(".env.") and path.name != ".env.example":
+        return False
     for bad in EXCLUDE_SUBSTRINGS:
+        if bad == ".env":
+            continue
         if bad in rel:
             return False
     return True
@@ -84,8 +95,17 @@ def main() -> int:
         "data/annotation_guidelines.md",
         "data/annotation_template.csv",
         "data_collection/download_datasets.py",
+        "data_collection/collect_youtube_comments.py",
+        "data_collection/refresh_or_delete_api_data.py",
+        "data/own_collection/collection_methodology.md",
+        "data/own_collection/annotation_guidelines.md",
+        "data/own_collection/annotation_status.md",
+        "data/own_collection/data_retention.md",
+        "data/own_collection/dataset_manifest.csv",
+        ".env.example",
         "pages/1_Annotation_Tool.py",
         "src/annotation.py",
+        "src/own_evaluation.py",
         "src/eda_pipeline.py",
         "src/task3_features.py",
         "src/neural_network.py",
