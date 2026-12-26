@@ -1,0 +1,14 @@
+{
+  "zenodo_raw_rows": 9800,
+  "zenodo_unique_eligible_rows": 7194,
+  "annotation_template_rows": 100,
+  "annotation_template_path": "data/annotation_template.csv",
+  "human_annotation_status": "pending_human_input",
+  "process_venue_reference_rows": 1000,
+  "process_venue_published_labels": {
+    "सकारात्मक": 444,
+    "नकारात्मक": 382,
+    "मिश्रित": 174
+  },
+  "process_venue_published_cohens_kappa": 0.5262
+}
