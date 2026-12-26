@@ -9,7 +9,8 @@
 | Derived Metrics policy approval | **Pending** | — | Required before running live `commentThreads.list` collection |
 | Raw comments collected (`private/`) | **Pending** | `0` | Target: ~1,000 usable comments across 15–25 Indian videos |
 | Annotation queue (`Part_A_Train` / `Part_B_HeldOut`) | **Pending** | `0 / 300` | Video-group disjoint (~200 Part A / ~100 Part B) |
-| Selected annotation mode (Mode A Human vs Mode B AI) | **Awaiting user choice** | — | Recommend Mode A (human annotator) |
+| Selected annotation mode (Mode A Human vs Mode B AI) | **Selected: Mode A (Human)** | — | Primary human annotator: **Tanush** (`H1`, blind mode; AI labels disabled) |
+| Optional 2nd independent human annotator (100-row overlap) | **Pending confirmation** | `0 / 100` | Do not assume Krish is annotator 2 unless confirmed |
 | Human labels completed | **Pending** | `0 / 300` | Zero fabricated labels |
 | 100-row independent human overlap & Cohen's Kappa | **Pending** | `0 / 100` | Not computed until genuine paired human labels exist |
 | AI labels (if Mode B selected) | **Not run** | `0 / 300` | Stored separately from human fields |
