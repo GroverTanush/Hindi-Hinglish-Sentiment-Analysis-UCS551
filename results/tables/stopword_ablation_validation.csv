@@ -1,0 +1,4 @@
+stopword_mode,vocab_features,val_accuracy,val_macro_f1,val_weighted_f1
+No stopword removal (negations kept),11294,0.68,0.6712,0.6811
+Hindi-only stopwords (negations kept),11294,0.68,0.6712,0.6811
+Language-aware HI+Hinglish+EN (negations kept),9511,0.6884,0.6783,0.6888

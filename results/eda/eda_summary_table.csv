@@ -1,0 +1,4 @@
+dataset_name,clean_rows,neg,neu,pos,mean_chars,median_chars,mean_tokens,median_tokens,pct_with_emoji
+iam_tsr_hindi_sentiments,2999,1000,1000,999,80.76,66.0,16.4,14.0,0.0
+mlap_sentihin_2500,2496,846,695,955,33.36,33.0,6.86,7.0,0.0
+shae2977_hinglish_youtube,3170,1420,767,983,72.08,51.0,15.25,11.0,43.34
