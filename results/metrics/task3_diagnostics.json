@@ -1,0 +1,78 @@
+{
+  "baseline_classifier": "LogisticRegression(C=1.0, max_iter=1500, class_weight='balanced', random_state=42)",
+  "leakage_safe_mnb_5fold_cv_macro_f1": 0.5993,
+  "tfidf_word_char_orig_dims": 11294,
+  "pca_dense_input_shape": [
+    2219,
+    500
+  ],
+  "pca_dense_input_mb": 4.2324,
+  "sample_features": {
+    "bow_word_sample_terms": [
+      "0",
+      "00",
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "09",
+      "1",
+      "10",
+      "100",
+      "100x",
+      "11",
+      "12"
+    ],
+    "bow_row0_nonzero": 12,
+    "tfidf_word_sample_terms": [
+      "0",
+      "0 00",
+      "0 01",
+      "0 02",
+      "0 04",
+      "0 05",
+      "0 13",
+      "0 25",
+      "0 38",
+      "0 57",
+      "00",
+      "00 01",
+      "01",
+      "01 bhai",
+      "01 nahi"
+    ],
+    "tfidf_char_sample_terms": [
+      " ! ",
+      " 0 ",
+      " 00",
+      " 00 ",
+      " 01",
+      " 01 ",
+      " 02",
+      " 02 ",
+      " 05",
+      " 05 ",
+      " 1 ",
+      " 10",
+      " 10 ",
+      " 100",
+      " 100 "
+    ]
+  },
+  "best_validation_config": {
+    "category": "Feature Selection",
+    "config": "TF-IDF W+C + Chi2 (k=2500)",
+    "orig_dims": 2500,
+    "n_features": 2500,
+    "sparsity_pct": 98.73,
+    "memory_mb": 0.8179,
+    "explained_var": NaN,
+    "train_sec": 0.0545,
+    "val_accuracy": 0.6863,
+    "val_macro_f1": 0.6816,
+    "val_weighted_f1": 0.6876,
+    "note": "non-negative verified"
+  }
+}
