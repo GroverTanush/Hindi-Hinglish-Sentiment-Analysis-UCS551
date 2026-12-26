@@ -56,10 +56,17 @@ def main() -> None:
     save_nb("01_EDA.ipynb", [
         md("# 01 — Exploratory Data Analysis (EDA)\n**UCS551 Mini Project — Hindi–Hinglish Sentiment Analysis**\n\nLoads actual cleaned datasets directly, verifies data quality, computes descriptive stats, and generates live plots."),
         code(SETUP + "\nfrom collections import Counter\nfrom src.preprocessing import extract_emojis, detect_script\nfrom src.utils import CLASS_NAMES, PROCESSED_DATA_DIR, DATA_DIR"),
-        md("## 1. Load Datasets & Manifest"),
-        code("""manifest = pd.read_csv(DATA_DIR / 'dataset_manifest.csv')
+        md("## 1. Load Unified 15-Field Dataset, Sources & Manifest"),
+        code("""sources = pd.read_csv(DATA_DIR / 'data_sources.csv')
+print(f'Total candidate sources investigated: {len(sources)}')
+display(sources[['source_id', 'platform', 'revision', 'license', 'decision']])
+
+manifest = pd.read_csv(DATA_DIR / 'dataset_manifest.csv')
 display(manifest[['dataset_id', 'origin_type', 'raw_rows', 'usable_rows', 'duplicates_removed', 'license', 'redistributable']])
 
+unified = pd.read_csv(PROCESSED_DATA_DIR / 'unified_hindi_hinglish_dataset.csv')
+print('Unified schema:', list(unified.columns))
+print('Unified shape:', unified.shape)
 yt = pd.read_csv(PROCESSED_DATA_DIR / 'youtube_hinglish_clean.csv')
 sh = pd.read_csv(PROCESSED_DATA_DIR / 'sentihin_2500_clean.csv')
 iam = pd.read_csv(PROCESSED_DATA_DIR / 'iam_tsr_hindi_sample_clean.csv')
@@ -67,7 +74,12 @@ comb = pd.read_csv(PROCESSED_DATA_DIR / 'combined_hindi_hinglish_clean.csv')
 
 for name, df in [('YouTube Hinglish', yt), ('SentiHin-2500 (LLM-gen)', sh), ('iam-tsr Hindi (translated)', iam), ('Combined Core', comb)]:
     print(f'{name:28s} | rows={len(df):4d} | missing={int(df.isna().sum().sum())} | dup_keys={int(df[\"dedup_key\"].duplicated().sum())}')"""),
-        md("## 2. Class, Script, Length & Emoji Analysis (Computed Live)"),
+        md("## 2. Execute Complete Task 2 EDA Suite (10 Mandatory Plots + Cleaning Report)"),
+        code("""from src.eda_pipeline import run_eda_suite
+cleaning_report = run_eda_suite()
+display(pd.read_csv(ROOT / 'results' / 'eda' / 'eda_summary_table.csv'))
+print('Generated EDA plots:', cleaning_report['plots_generated'])"""),
+        md("## 3. Class, Script, Length & Emoji Analysis (Computed Live)"),
         code("""print('YouTube unique video_ids:', yt['video_id'].nunique())
 print('YouTube word length stats:\\n', yt['word_len'].describe().round(2))
 print('YouTube % containing emoji:', round(100 * (yt['emoji_count'] > 0).mean(), 2), '%')
@@ -97,21 +109,22 @@ plt.tight_layout()
 plt.show()"""),
     ])
 
-    # 02_Preprocessing_Features.ipynb — Real tokenization, leakage check, BoW/TF-IDF/SVD runs
+    # 02_Preprocessing_Features.ipynb — Real tokenization, stopword ablation, Task 3 full DR benchmark
     save_nb("02_Preprocessing_Features.ipynb", [
-        md("# 02 — Preprocessing, Hindi Tokenization & Feature Extraction\n\nRuns real cleaning, NFC Devanagari tokenization checks, split-leakage checks, and live validation-only BoW/TF-IDF/Chi2/SVD comparisons."),
+        md("# 02 — Preprocessing, Hindi Tokenization, Stopword Ablation & Task 3 Feature/DR Suite\n\nRuns real normalization, NFC Devanagari matra/conjunct/nukta tokenization checks, 3-way stopword ablation (validation), split-leakage checks, and the full leakage-safe BoW / TF-IDF / Chi2 / MI / TruncatedSVD [50,100,200,300] / PCA benchmark."),
         code(SETUP + """
 import unicodedata
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import f1_score
-from src.preprocessing import clean_text, batch_clean_texts, detect_script
-from src.feature_extraction import build_vectorizer, apply_feature_selection, apply_svd_reduction
-from src.utils import PROCESSED_DATA_DIR, RANDOM_SEED"""),
-        md("## 1. Cleaning & Devanagari Tokenization Check"),
+from src.preprocessing import clean_text, detect_script
+from src.feature_extraction import build_vectorizer
+from src.eda_pipeline import run_stopword_ablation_validation
+from src.task3_features import run_task3_benchmark
+from src.utils import PROCESSED_DATA_DIR"""),
+        md("## 1. Cleaning & Devanagari Tokenization Check (Matras, Conjuncts, Nukta, Emojis)"),
         code("""samples = [
     'Bhai ye video bilkul accha nahi tha 😢 https://youtu.be/abc @creator',
     'BOHOOOOT mast recipe hai mam!! 🔥👍',
     unicodedata.normalize('NFC', 'बहुत बढ़िया'),
+    unicodedata.normalize('NFC', 'स्वागत है! प्रकृति और ज़िंदगी बहुत सुंदर हैं 🔥'),
 ]
 vec_check = build_vectorizer('tfidf_word', max_features=100, min_df=1)
 analyzer = vec_check.build_analyzer()
@@ -130,40 +143,16 @@ for prefix in ['youtube', 'sentihin', 'iam_tsr', 'combined']:
     te = pd.read_csv(splits_dir / f'{prefix}_test.csv')
     ov = len(set(tr['dedup_key']) & set(va['dedup_key'])) + len(set(tr['dedup_key']) & set(te['dedup_key'])) + len(set(va['dedup_key']) & set(te['dedup_key']))
     print(f'{prefix:10s} | train={len(tr):4d} val={len(va):4d} test={len(te):4d} | dup_overlap={ov}')"""),
-        md("## 3. Live Feature Extraction & Dimensionality Reduction (Validation Set Only)"),
-        code("""yt_tr = pd.read_csv(splits_dir / 'youtube_train.csv')
-yt_va = pd.read_csv(splits_dir / 'youtube_val.csv')
-yt_te = pd.read_csv(splits_dir / 'youtube_test.csv')
-tr_txt, va_txt, te_txt = yt_tr['cleaned_text'].astype(str).tolist(), yt_va['cleaned_text'].astype(str).tolist(), yt_te['cleaned_text'].astype(str).tolist()
-y_tr, y_va = yt_tr['label_id'].to_numpy(), yt_va['label_id'].to_numpy()
-
-rows = []
-for kind, label in [('bow_word', 'BoW Word (1,1)'), ('bow_char', 'BoW Char (3,5)'), ('tfidf_word', 'TF-IDF Word (1,1)'), ('tfidf_char', 'TF-IDF Char (3,5)'), ('tfidf_word_char', 'TF-IDF Word+Char')]:
-    vec = build_vectorizer(kind, max_features=12000, min_df=2)
-    Xtr = vec.fit_transform(tr_txt)
-    Xva = vec.transform(va_txt)
-    clf = LogisticRegression(C=1.0, max_iter=1500, class_weight='balanced', random_state=RANDOM_SEED).fit(Xtr, y_tr)
-    p = clf.predict(Xva)
-    rows.append({'config': label, 'dims': Xtr.shape[1], 'val_acc': round(float(np.mean(p == y_va)), 4), 'val_macro_f1': round(float(f1_score(y_va, p, average='macro')), 4)})
-
-wc = build_vectorizer('tfidf_word_char', max_features=12000, min_df=2)
-Xtr_wc, Xva_wc, Xte_wc = wc.fit_transform(tr_txt), wc.transform(va_txt), wc.transform(te_txt)
-_, Xtr_chi, Xva_chi, _ = apply_feature_selection(Xtr_wc, y_tr, Xva_wc, Xte_wc, method='chi2', k=2500, seed=RANDOM_SEED)
-clf = LogisticRegression(C=1.0, max_iter=1500, class_weight='balanced', random_state=RANDOM_SEED).fit(Xtr_chi, y_tr)
-p = clf.predict(Xva_chi)
-rows.append({'config': 'TF-IDF W+C + Chi2 (2500)', 'dims': Xtr_chi.shape[1], 'val_acc': round(float(np.mean(p == y_va)), 4), 'val_macro_f1': round(float(f1_score(y_va, p, average='macro')), 4)})
-
-(svd, scaler), Xtr_svd, Xva_svd, _ = apply_svd_reduction(Xtr_wc, Xva_wc, Xte_wc, n_components=250, scale_output=True, seed=RANDOM_SEED)
-clf = LogisticRegression(C=0.5, max_iter=1500, class_weight='balanced', random_state=RANDOM_SEED).fit(Xtr_svd, y_tr)
-p = clf.predict(Xva_svd)
-rows.append({'config': f'TF-IDF W+C + SVD 250d (var={svd.explained_variance_ratio_.sum():.2f})', 'dims': 250, 'val_acc': round(float(np.mean(p == y_va)), 4), 'val_macro_f1': round(float(f1_score(y_va, p, average='macro')), 4)})
-
-feat_live = pd.DataFrame(rows)
-display(feat_live)
-feat_live.set_index('config')['val_macro_f1'].sort_values().plot(kind='barh', figsize=(9, 4), color='#2980B9', title='Live Feature Comparison (Validation Macro F1)')
-plt.xlabel('Validation Macro F1')
-plt.tight_layout()
-plt.show()"""),
+        md("## 3. 3-Way Stopword Ablation (Validation Split, Negations Protected)"),
+        code("display(run_stopword_ablation_validation())"),
+        md("## 4. Full Task 3 Benchmark (BoW, TF-IDF, Char N-grams, Chi2, MI, SVD [50–300], PCA)"),
+        code("""diag = run_task3_benchmark()
+comp_df = pd.read_csv(ROOT / 'results' / 'tables' / 'task3_feature_comparison.csv')
+display(comp_df)
+print('Best validation config:', diag['best_validation_config'])
+print('Leakage-safe MNB 5-fold CV Macro F1:', diag['leakage_safe_mnb_5fold_cv_macro_f1'])
+comp_df.set_index('config')['val_macro_f1'].sort_values().plot(kind='barh', figsize=(10, 6), color='#2980B9', title='Task 3 Live Comparison (Validation Macro F1)')
+plt.xlabel('Validation Macro F1'); plt.tight_layout(); plt.show()"""),
     ])
 
     # 03_Traditional_ML.ipynb — Actually trains leakage-safe Pipelines via GridSearchCV!
