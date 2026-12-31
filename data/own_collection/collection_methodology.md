@@ -23,9 +23,9 @@ Commenter usernames, channel IDs, profile images, and URLs are **never** collect
 ## 4. Filtering & Video-Group Disjoint Split
 - Keeps Devanagari Hindi, Romanized Hinglish (lexicon-assisted so Latin-script Hindi is not dropped), and Hindi–English code-mixed text.
 - Removes empty text, spam, exact/normalized duplicates, unusable link-only comments, and detectable overlap with existing datasets.
-- Selects **300 random usable comments** (fixed seed `42`) partitioned by **disjoint `video_id` groups**:
-  - **Part A (`Part_A_Train`):** ~200 comments from training video groups.
-  - **Part B (`Part_B_HeldOut`):** ~100 comments from completely separate held-out video groups (never used for training, feature selection, or tuning).
+- Selects up to **500 random eligible comments** (fixed seed `42`) partitioned by **disjoint `video_id` groups**:
+  - **Part A (`Part_A_Train`):** ~70% of usable samples from training video groups.
+  - **Part B (`Part_B_HeldOut`):** ~30% of usable samples from completely separate held-out video groups (never used for training, feature selection, dimensionality reduction, or tuning).
 
 ## 5. Logging & Privacy
 Operational logs (`collection_audit_log.json`, `collection_summary.json`) store aggregate counts, API request/quota counts, dates, and redacted error summaries only — zero raw comment text, zero PII, zero secrets.

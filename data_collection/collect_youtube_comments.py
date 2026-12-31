@@ -35,7 +35,7 @@ PRIVATE_DIR = OWN_DIR / "private"
 SUMMARY_PATH = OWN_DIR / "collection_summary.json"
 LOG_PATH = OWN_DIR / "collection_audit_log.json"
 DEFAULT_RAW_OUT = PRIVATE_DIR / "youtube_api_comments.csv"
-DEFAULT_QUEUE_OUT = PRIVATE_DIR / "annotation_queue_300.csv"
+DEFAULT_QUEUE_OUT = PRIVATE_DIR / "annotation_queue_500.csv"
 EXISTING_YT_CLEAN = PROJECT_ROOT / "data" / "processed" / "youtube_hinglish_clean.csv"
 
 YOUTUBE_COMMENT_THREADS_URL = "https://www.googleapis.com/youtube/v3/commentThreads"
@@ -115,6 +115,25 @@ def check_api_permission_gate(
             "BLOCKED: Explicit YouTube Derived Metrics & Data Storage policy approval "
             "has not been confirmed (set YOUTUBE_DERIVED_METRICS_APPROVED=true or pass "
             "--policy-approved only after verifying eligibility).",
+        )
+    return True, "APPROVED"
+
+
+def check_external_ai_processing_gate(
+    ai_processing_approved: bool | None = None,
+) -> tuple[bool, str]:
+    """Verify explicit permission before transmitting API-derived text to an external LLM."""
+    approved = (
+        ai_processing_approved
+        if ai_processing_approved is not None
+        else load_dotenv_key("YOUTUBE_EXTERNAL_AI_ALLOWED").lower() in ("true", "1", "yes")
+    )
+    if not approved:
+        return (
+            False,
+            "BLOCKED: Sending YouTube API comment text to an external AI provider requires "
+            "explicit policy verification (set YOUTUBE_EXTERNAL_AI_ALLOWED=true only if "
+            "permitted; otherwise use local/approved or human annotation).",
         )
     return True, "APPROVED"
 
@@ -279,7 +298,8 @@ def fetch_comments_for_videos(
             else "Existing YouTube dataset checked for text overlap; video-level overlap check "
                  "may be incomplete if anonymized/hashed video IDs differ from raw YouTube video IDs."
         ),
-        "excluded_by_reason": {},
+        "excluded_by_reason": {"empty": 0, "spam": 0, "non_hindi_hinglish": 0, "unusable_text": 0, "unusable_link_or_mention": 0},
+        "missing_data_count": 0,
         "per_video_cap": int(per_video_cap),
         "target_total": int(target_total),
         "error_count": 0,
@@ -323,6 +343,8 @@ def fetch_comments_for_videos(
             for rec in batch:
                 if video_kept >= per_video_cap or len(retained) >= target_total:
                     break
+                if not rec.get("published_at") or not rec.get("video_id"):
+                    stats["missing_data_count"] += 1
                 cid = rec["comment_id"]
                 if cid in seen_ids:
                     stats["duplicates_removed"] += 1
@@ -356,34 +378,46 @@ def fetch_comments_for_videos(
 
 def build_video_group_annotation_queue(
     comments_df: pd.DataFrame,
-    part_a_target: int = 200,
-    part_b_target: int = 100,
+    queue_size: int = 500,
+    part_a_ratio: float = 0.70,
+    part_a_target: int | None = None,
+    part_b_target: int | None = None,
     seed: int = 42,
 ) -> pd.DataFrame:
     """Create a reproducible, video-group disjoint annotation queue (Part A / Part B).
 
-    Part A (~200 comments) comes from training video groups.
-    Part B (~100 comments) comes from completely disjoint held-out video groups.
+    Default: selects up to ``queue_size`` (500) random eligible comments (or all
+    available if fewer than ``queue_size``) and splits strictly by disjoint
+    ``video_id`` groups targeting ~70% Part A (train) and ~30% Part B (held-out).
+    Explicit ``part_a_target`` / ``part_b_target`` overrides are supported for
+    backwards compatibility.
     """
     if comments_df.empty:
         return pd.DataFrame(columns=[
-            "sample_id", "video_id", "video_topic", "annotation_part",
+            "sample_id", "comment_id", "video_id", "video_topic", "annotation_part",
             "text_masked", "script_type", "annotator_1_label", "annotator_2_label",
-            "ai_label", "final_label", "disagreement_status", "notes",
+            "ai_label", "low_confidence", "final_label", "disagreement_status", "notes",
         ])
 
     rng = random.Random(seed)
     video_ids = sorted(comments_df["video_id"].astype(str).unique().tolist())
     rng.shuffle(video_ids)
 
+    pool_df = comments_df.copy()
+    if part_a_target is None and part_b_target is None:
+        total_avail = len(pool_df)
+        target_pool = min(queue_size, total_avail)
+        target_b = int(round(target_pool * (1.0 - part_a_ratio))) if len(video_ids) >= 2 else 0
+        target_a = target_pool - target_b
+    else:
+        target_a = int(part_a_target or 200)
+        target_b = int(part_b_target or 100)
+
     part_b_vids: set[str] = set()
     part_a_vids: set[str] = set()
     b_count = 0
-    total_avail = len(comments_df)
-    target_b = min(part_b_target, max(1, total_avail // 3)) if len(video_ids) >= 2 else 0
-
     for vid in video_ids:
-        n_v = int((comments_df["video_id"] == vid).sum())
+        n_v = int((pool_df["video_id"] == vid).sum())
         if len(video_ids) >= 2 and b_count < target_b and len(part_b_vids) < len(video_ids) - 1:
             part_b_vids.add(vid)
             b_count += n_v
@@ -393,14 +427,14 @@ def build_video_group_annotation_queue(
     # Guarantee zero overlap between Part A and Part B video groups
     assert not (part_a_vids & part_b_vids), "Video group leakage detected!"
 
-    df_b = comments_df[comments_df["video_id"].isin(part_b_vids)].sample(
+    df_b = pool_df[pool_df["video_id"].isin(part_b_vids)].sample(
         frac=1.0, random_state=seed
-    ).head(part_b_target).copy()
+    ).head(target_b).copy()
     df_b["annotation_part"] = "Part_B_HeldOut"
 
-    df_a = comments_df[comments_df["video_id"].isin(part_a_vids)].sample(
+    df_a = pool_df[pool_df["video_id"].isin(part_a_vids)].sample(
         frac=1.0, random_state=seed + 1
-    ).head(part_a_target).copy()
+    ).head(target_a).copy()
     df_a["annotation_part"] = "Part_A_Train"
 
     combined = pd.concat([df_a, df_b], ignore_index=True)
@@ -420,6 +454,7 @@ def build_video_group_annotation_queue(
             "annotator_1_label": "",
             "annotator_2_label": "",
             "ai_label": "",
+            "low_confidence": "",
             "final_label": "",
             "disagreement_status": "pending",
             "notes": "",
@@ -465,10 +500,11 @@ def main() -> int:
     PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
     df.to_csv(DEFAULT_RAW_OUT, index=False, encoding="utf-8")
 
-    queue_df = build_video_group_annotation_queue(df, part_a_target=200, part_b_target=100, seed=args.seed)
+    queue_df = build_video_group_annotation_queue(df, queue_size=500, part_a_ratio=0.70, seed=args.seed)
     queue_df.to_csv(DEFAULT_QUEUE_OUT, index=False, encoding="utf-8")
 
     stats["status"] = "collected"
+    stats["selection_procedure"] = f"random_video_group_disjoint_70_30_cap_500_seed_{args.seed}"
     stats["queue_total"] = int(len(queue_df))
     stats["part_a_count"] = int((queue_df["annotation_part"] == "Part_A_Train").sum()) if len(queue_df) else 0
     stats["part_b_count"] = int((queue_df["annotation_part"] == "Part_B_HeldOut").sum()) if len(queue_df) else 0

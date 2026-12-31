@@ -37,7 +37,8 @@ from src.annotation import (
 from src.utils import DATA_DIR
 
 ZENODO_TEMPLATE_PATH = DATA_DIR / "annotation_template.csv"
-OWN_QUEUE_PATH = DATA_DIR / "own_collection" / "private" / "annotation_queue_300.csv"
+OWN_QUEUE_500_PATH = DATA_DIR / "own_collection" / "private" / "annotation_queue_500.csv"
+OWN_QUEUE_300_PATH = DATA_DIR / "own_collection" / "private" / "annotation_queue_300.csv"
 PROG_DIR = DATA_DIR / "annotation_progress"
 
 st.set_page_config(page_title="Blind Annotation Tool (UCS551)", page_icon="📝", layout="centered")
@@ -47,8 +48,10 @@ st.caption("UCS551 — Authors: Tanush Grover (1024030666), Krish Agrawal (10240
 queue_options = {}
 if ZENODO_TEMPLATE_PATH.exists():
     queue_options["Public Zenodo 2841848 (100 rows, 3 classes)"] = ("zenodo", ZENODO_TEMPLATE_PATH)
-if OWN_QUEUE_PATH.exists():
-    queue_options["Own YouTube API Queue (300 rows, Part A/B, 4 classes incl. Exclude)"] = ("own_yt", OWN_QUEUE_PATH)
+if OWN_QUEUE_500_PATH.exists():
+    queue_options["Own YouTube API Queue (500 rows, 70/30 Part A/B, 4 classes incl. Exclude)"] = ("own_yt", OWN_QUEUE_500_PATH)
+elif OWN_QUEUE_300_PATH.exists():
+    queue_options["Own YouTube API Queue (300 rows, Part A/B, 4 classes incl. Exclude)"] = ("own_yt", OWN_QUEUE_300_PATH)
 
 if not queue_options:
     st.warning("No annotation queue found. Run `python data_collection/build_task1_artifacts.py` or complete authorized collection first.")
@@ -108,6 +111,7 @@ with tab_annotate:
         st.markdown(f"**Sample ID:** `{sid}`")
         st.info(text_lookup[sid])
         note = st.text_input("Optional note (sarcasm, negation, ambiguity, code-mixing):", key=f"note_{save_prefix}_{sid}")
+        low_conf = st.checkbox("Low confidence / ambiguous case", key=f"lc_{save_prefix}_{sid}")
 
         btn_cols = st.columns(len(allowed_labels))
         chosen = None
@@ -118,7 +122,7 @@ with tab_annotate:
 
         if chosen:
             label_map[sid] = chosen
-            note_map[sid] = note
+            note_map[sid] = note + (" [low_confidence]" if low_conf else "")
             date_map[sid] = datetime.now(timezone.utc).date().isoformat()
             code_map[sid] = annotator_code.strip() or ("H1" if annotator_role == "annotator_1" else "H2")
             out_df = pd.DataFrame([

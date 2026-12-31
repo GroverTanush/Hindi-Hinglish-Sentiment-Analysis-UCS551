@@ -141,9 +141,95 @@ def aggregate_error_categories(
             cats["short_comment_le4_words"] += 1
         if yt == 1 or yp == 1:
             cats["neutral_ambiguity"] += 1
-        if re.search(r"(.)\1{2,}", low) or any(w in {"nhi", "bohot", "accha", "badiya", "zabardast", "bhai", "yaar"} for w in toks):
+        if any(w in {"nhi", "bohot", "accha", "badiya", "zabardast", "bhai", "yaar"} for w in toks) or re.search(r"(.)\1{2,}", low):
             cats["hinglish_or_spelling_variation"] += 1
+        if any(w in {"gpu", "fps", "camera", "recipe", "playlist", "syllabus", "exam", "editing", "audio", "thumbnail", "episode"} for w in toks):
+            cats["domain_specific_vocabulary"] = cats.get("domain_specific_vocabulary", 0) + 1
     return cats
+
+
+def run_before_after_dnn_eval(
+    baseline_dnn: Any,
+    baseline_vectorizer: Any,
+    baseline_svd: Any,
+    baseline_scaler: Any,
+    orig_train_texts: list[str],
+    orig_train_y: np.ndarray,
+    part_a_texts: list[str],
+    part_a_y: np.ndarray,
+    part_b_texts: list[str],
+    part_b_y: np.ndarray,
+    label_mode: str = "human",
+    save_retrained_prefix: Path | None = None,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Compare unchanged baseline ScratchDNN vs freshly retrained copy on orig_train + Part A.
+
+    Fits TF-IDF, TruncatedSVD, and StandardScaler strictly on `orig_train + Part A`.
+    Reuses the baseline DNN architecture, activation, optimizer, lr, batch size,
+    regularization, and epochs without tuning on Part B.
+    """
+    from sklearn.base import clone
+    from src.neural_network import ScratchDNN
+
+    b_clean = [clean_text(t) for t in part_b_texts]
+    X_b_base = baseline_scaler.transform(baseline_svd.transform(baseline_vectorizer.transform(b_clean)))
+    p_base = baseline_dnn.predict_proba(X_b_base)
+    y_pred_base = np.argmax(p_base, axis=1)
+    base_metrics = compute_part_b_metrics(part_b_y, y_pred_base, p_base, label_mode=label_mode)
+    base_errors = aggregate_error_categories(part_b_texts, part_b_y, y_pred_base)
+
+    # Fit transformations ONLY on orig_train + Part A
+    comb_texts = [clean_text(t) for t in orig_train_texts] + [clean_text(t) for t in part_a_texts]
+    comb_y = np.concatenate([np.asarray(orig_train_y), np.asarray(part_a_y)])
+    vec_new = clone(baseline_vectorizer)
+    svd_new = clone(baseline_svd)
+    sc_new = clone(baseline_scaler)
+
+    X_comb_sp = vec_new.fit_transform(comb_texts)
+    X_comb_d = sc_new.fit_transform(svd_new.fit_transform(X_comb_sp))
+    X_b_new = sc_new.transform(svd_new.transform(vec_new.transform(b_clean)))
+
+    dnn_new = ScratchDNN(
+        input_dim=X_comb_d.shape[1],
+        hidden_layers=list(baseline_dnn.hidden_layers),
+        output_dim=baseline_dnn.output_dim,
+        activation=baseline_dnn.activation_name,
+        initialization=baseline_dnn.initialization,
+        l1_lambda=baseline_dnn.l1_lambda,
+        l2_lambda=baseline_dnn.l2_lambda,
+        dropout_rate=baseline_dnn.dropout_rate,
+        seed=seed,
+    )
+    dnn_new.fit(
+        X_comb_d,
+        comb_y,
+        optimizer=getattr(baseline_dnn, "optimizer_name", "adam"),
+        learning_rate=getattr(baseline_dnn, "last_learning_rate", 0.001),
+        batch_size=min(32, len(comb_y)),
+        epochs=20,
+    )
+    if save_retrained_prefix is not None:
+        save_retrained_prefix.parent.mkdir(parents=True, exist_ok=True)
+        dnn_new.save(save_retrained_prefix)
+
+    p_ret = dnn_new.predict_proba(X_b_new)
+    y_pred_ret = np.argmax(p_ret, axis=1)
+    ret_metrics = compute_part_b_metrics(part_b_y, y_pred_ret, p_ret, label_mode=label_mode)
+    ret_errors = aggregate_error_categories(part_b_texts, part_b_y, y_pred_ret)
+
+    return {
+        "label_mode": label_mode,
+        "orig_train_count": int(len(orig_train_texts)),
+        "part_a_added_count": int(len(part_a_texts)),
+        "part_b_eval_count": int(len(part_b_texts)),
+        "baseline": base_metrics,
+        "baseline_error_categories_aggregate": base_errors,
+        "retrained_with_part_a": ret_metrics,
+        "retrained_error_categories_aggregate": ret_errors,
+        "delta_macro_f1": round(ret_metrics["macro_f1"] - base_metrics["macro_f1"], 4),
+        "delta_accuracy": round(ret_metrics["accuracy"] - base_metrics["accuracy"], 4),
+    }
 
 
 def run_before_after_pipeline_eval(

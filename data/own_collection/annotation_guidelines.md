@@ -5,24 +5,34 @@
 
 ## Permitted Labels (4 Classes)
 
-| Label | Definition | Illustrative Example *(synthetic, NOT collected comments)* |
-|---|---|---|
-| **Positive** | Praise, satisfaction, excitement, appreciation, or favourable sentiment toward the video/topic. | *"Bhai bahut mast samjhaya, maza aa gaya! 🔥"* |
-| **Negative** | Criticism, disappointment, anger, dissatisfaction, dislike, or unfavourable sentiment. | *"Bilkul bakwas tha, time waste ho gaya 👎"* |
-| **Neutral** | Factual statements, timestamps, announcements, or questions without clear polarity. | *"Is topic ka part 2 kab aayega?"* |
-| **Exclude** | Spam, unusable/unintelligible text, duplicates, non-Hindi/Hinglish text, or irrelevant promotion. | *"Free followers link in bio"* |
+| Label | Definition |
+|---|---|
+| **Positive** | Praise, satisfaction, excitement, appreciation, or favourable sentiment toward the video/topic. |
+| **Negative** | Criticism, disappointment, anger, dissatisfaction, dislike, or unfavourable sentiment. |
+| **Neutral** | Factual statements and questions without clearly expressed positive or negative sentiment. |
+| **Exclude** | Spam, unusable/unintelligible text, irrelevant promotion, and duplicate records. |
 
-*(All examples above are illustrative only and are NOT real collected comments.)*
+## Illustrative Edge-Case Examples *(Synthetic illustrations ONLY — NOT real collected comments)*
 
-## Handling Difficult Cases
+| Case | Illustrative Example *(NOT collected data)* | Recommended Label | Rationale |
+|---|---|---|---|
+| **Sarcasm** | *"Wah kya editing hai, aankhein dard ho gayi 😂"* | **Negative** | Literal praise word *"wah"* inverted by complaint *"aankhein dard ho gayi"*. |
+| **Negation** | *"Video bilkul accha nahi laga"* | **Negative** | Negation *"nahi"* flips polarity of *"accha"*. |
+| **Mixed positive + negative** | *"Explanation mast tha par audio bahut kharab hai"* | **Neutral** *(or dominant tone + `low_confidence`)* | Conflicting cues; note ambiguity rather than forcing extreme polarity. |
+| **Question** | *"Is chapter ka part 2 kab aayega?"* | **Neutral** | Pure information request without clear sentiment. |
+| **Emoji-only text** | *"🔥🔥🔥❤️❤️"* / *"👎🤮"* | **Positive** / **Negative** *(or **Exclude** if ambiguous like *"👀"*)* | Clear sentiment emojis convey polarity; ambiguous icons → `Exclude` / `low_confidence`. |
+| **Timestamp-only text** | *"02:14"* | **Exclude** | No usable sentiment content. |
+| **Slang** | *"Ekdam op / dhansu lecture tha bhai"* | **Positive** | Informal Indian internet praise slang (`op`, `dhansu`, `mast`, `jhakaas`). |
+| **Mixed-language (Hinglish)** | *"Worth watching nahi hai, total time waste tha"* | **Negative** | Judge sentiment jointly across both Hindi and English clauses. |
+| **Ambiguous comment** | *"Theek hi hai pata nahi kya bolu"* | **Neutral** + **`low_confidence`** | Weak/uncertain polarity; flag `low_confidence` rather than forcing arbitrary label. |
 
-1. **Negation:** Flip polarity carefully — e.g., *"accha nahi laga"* is **Negative**, not Positive.
-2. **Sarcasm:** Label based on the speaker's intended meaning, not literal words (e.g., *"Wah kya editing hai, aankhein dard ho gayi"* → **Negative**). Note sarcasm in the optional `notes` field.
-3. **Emojis:** Treat emojis as polarity cues alongside text (❤️, 🔥, 😂 can reinforce positivity or mark irony/sarcasm).
-4. **Hinglish spelling & slang:** Accept informal spellings (`nhi`, `accha`, `bohot`, `zabardast`, `op`, `dhansu`) without penalizing style.
-5. **Code-mixing:** Judge the overall comment sentiment across both Hindi and English clauses.
-6. **Ambiguity:** Do **not** force unintelligible or contradictory text into a sentiment class without justification; use **Neutral** only for genuine factual/balanced statements and **Exclude** for unusable text.
+## Low-Confidence Handling
+Never force an ambiguous or unintelligible sample into an arbitrary sentiment category. Mark uncertain borderline items with `low_confidence=True` (and a brief note) or `Exclude` when no meaningful sentiment exists.
 
-## Mode A (Human) vs Mode B (AI) Separation
-- **Mode A (Human, recommended):** Primary human annotator labels all 300 comments blind (model predictions and AI labels hidden). If a second independent human annotator is available, they independently label a 100-comment overlap for real **Cohen's Kappa**.
-- **Mode B (AI-assisted, fallback):** An independent LLM labels the 300 comments **without** seeing project model predictions. AI labels are stored strictly in the separate `ai_label` field with provider, model, version, date, and prompt version metadata. Agreement with AI labels is **never** reported as human ground-truth accuracy.
+## Mode A (Human) vs Mode B (Two-Pass AI)
+- **Mode A (Human, recommended):** Primary human annotator (`H1`) labels up to 500 comments blindly (model predictions and AI labels hidden). An optional second independent human annotator (`H2`) labels an independent **100-comment overlap** for real **inter-annotator agreement (Cohen's Kappa)**.
+- **Mode B (Two-Pass AI, fallback only if selected):**
+  - **Pass 1:** Independent classification using these guidelines (no model predictions exposed, no keyword-rule shortcut).
+  - **Pass 2:** Fresh shuffled context without Pass 1 labels (using a different model if available; otherwise labeled honestly as `repeated_pass_consistency`).
+  - **Third Review:** Separate adjudication pass over disagreements recording Pass 1, Pass 2, third-review decision, reason, confidence, and final label. Unresolved uncertain items stay `Exclude` / low confidence.
+  - **Mandatory Disclosure:** *"No human ground truth was established for these AI-annotated comments. Results against these labels measure model agreement with AI annotations, not verified human sentiment accuracy."* AI labels **never** enter human annotator columns.

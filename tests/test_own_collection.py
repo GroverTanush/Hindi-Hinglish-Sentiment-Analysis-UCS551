@@ -25,6 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from data_collection.collect_youtube_comments import (
     build_video_group_annotation_queue,
     check_api_permission_gate,
+    check_external_ai_processing_gate,
     fetch_comments_for_videos,
     is_hindi_hinglish_candidate,
     mask_pii,
@@ -32,10 +33,17 @@ from data_collection.collect_youtube_comments import (
 )
 from data_collection.refresh_or_delete_api_data import audit_and_enforce_retention
 from src.annotation import cohens_kappa
+from src.own_annotation_qc import (
+    AI_DISCLOSURE_STATEMENT,
+    merge_two_pass_ai_annotations,
+    run_annotation_quality_checks,
+    select_blinded_quality_review,
+)
 from src.own_evaluation import (
     aggregate_error_categories,
     compute_part_b_metrics,
     load_annotated_part_splits,
+    run_before_after_dnn_eval,
     run_before_after_pipeline_eval,
     snapshot_baseline_artifacts,
 )
@@ -221,3 +229,92 @@ def test_before_after_eval_and_artifact_snapshot(tmp_path: Path):
     assert m["macro_f1"] == 1.0
     errs = aggregate_error_categories(["nhi accha 😂"], np.array([0]), np.array([2]))
     assert errs["total_errors"] == 1 and errs["negation"] == 1 and errs["emoji_present"] == 1
+
+
+def test_external_ai_gate_and_70_30_split():
+    ok, msg = check_external_ai_processing_gate(ai_processing_approved=False)
+    assert not ok and "BLOCKED" in msg
+    ok2, _ = check_external_ai_processing_gate(ai_processing_approved=True)
+    assert ok2
+
+    rows = [
+        {"comment_id": f"c_{v}_{i}", "video_id": f"v{v}", "video_topic": "Tech",
+         "comment_text_masked": f"bhai video {v} text {i} accha", "script_type": "Roman"}
+        for v in range(10) for i in range(6)
+    ]
+    q = build_video_group_annotation_queue(pd.DataFrame(rows), queue_size=500, part_a_ratio=0.70, seed=42)
+    assert len(q) == 60
+    a_vids = set(q.loc[q["annotation_part"] == "Part_A_Train", "video_id"])
+    b_vids = set(q.loc[q["annotation_part"] == "Part_B_HeldOut", "video_id"])
+    assert a_vids and b_vids and not (a_vids & b_vids)
+
+
+def test_two_pass_ai_adjudication_qc_and_blinded_review():
+    p1 = pd.DataFrame([
+        {"sample_id": "s1", "label": "Positive"},
+        {"sample_id": "s2", "label": "Negative"},
+        {"sample_id": "s3", "label": "Neutral"},
+    ])
+    p2 = pd.DataFrame([
+        {"sample_id": "s1", "label": "Positive"},
+        {"sample_id": "s2", "label": "Neutral"},  # disagreement
+        {"sample_id": "s3", "label": "Positive"},  # unresolved disagreement
+    ])
+    tr = pd.DataFrame([
+        {"sample_id": "s2", "third_review_label": "Negative", "adjudication_reason": "negation cue", "confidence": "high"},
+    ])
+    merged = merge_two_pass_ai_annotations(
+        p1, p2, third_review_df=tr,
+        pass1_provider="provA", pass1_model="m1",
+        pass2_provider="provA", pass2_model="m1",
+    )
+    assert (merged["consistency_type"] == "repeated_pass_consistency").all()
+    assert (merged["annotation_origin"] == "ai_generated_not_human").all()
+    assert merged.loc[merged["sample_id"] == "s2", "final_ai_label"].iloc[0] == "Negative"
+    assert merged.loc[merged["sample_id"] == "s3", "final_ai_label"].iloc[0] == "Exclude"
+
+    # 10-point QC incl. inconsistent repeated text & low-confidence
+    qc_df = pd.DataFrame([
+        {"sample_id": "1", "text_masked": "bahut accha", "label": "Positive", "label2": "Positive", "low_confidence": "false"},
+        {"sample_id": "2", "text_masked": "bahut accha!", "label": "Negative", "label2": "Positive", "low_confidence": "true"},
+        {"sample_id": "3", "text_masked": "spam link", "label": "Exclude", "label2": "Exclude", "low_confidence": "false"},
+    ])
+    qc = run_annotation_quality_checks(qc_df, "label", mode="ai", second_label_col="label2")
+    assert qc["kappa_metric_type"] == "ai_to_ai_consistency"
+    assert qc["disclosure"] == AI_DISCLOSURE_STATEMENT
+    assert qc["inconsistent_repeated_texts"] == 1
+    assert qc["low_confidence_count"] == 1
+    assert qc["excluded_count"] == 1
+
+    rev = select_blinded_quality_review(qc_df, n_samples=50, seed=77)
+    assert len(rev) == 3 and "label" not in rev.columns and "pred" not in rev.columns
+
+
+def test_before_after_dnn_eval_preserves_baseline(tmp_path: Path):
+    from sklearn.decomposition import TruncatedSVD
+    from sklearn.preprocessing import StandardScaler
+    from src.neural_network import ScratchDNN
+
+    orig_x = ["accha mast video", "badhiya hai", "superb explanation", "bakwas ganda", "bekar time waste", "ghatiya audio", "timestamp info", "part 2 kab", "date batao"]
+    orig_y = np.array([2, 2, 2, 0, 0, 0, 1, 1, 1])
+    vec = TfidfVectorizer(max_features=30)
+    svd = TruncatedSVD(n_components=4, random_state=42)
+    sc = StandardScaler()
+    X_d = sc.fit_transform(svd.fit_transform(vec.fit_transform(orig_x)))
+
+    dnn = ScratchDNN(input_dim=4, hidden_layers=[6], output_dim=3, activation="relu", initialization="he", seed=42)
+    dnn.fit(X_d, orig_y, optimizer="adam", learning_rate=0.01, batch_size=3, epochs=5)
+    w_before = [w.copy() for w in dnn.weights]
+
+    res = run_before_after_dnn_eval(
+        dnn, vec, svd, sc,
+        orig_x, orig_y,
+        ["zabardast lecture", "bakwas audio", "kab aayega"], np.array([2, 0, 1]),
+        ["mast hai bhai", "bekar laga", "link info"], np.array([2, 0, 1]),
+        label_mode="human",
+        save_retrained_prefix=tmp_path / "dnn_retrained",
+    )
+    assert res["retrained_with_part_a"]["sample_count"] == 3
+    assert (tmp_path / "dnn_retrained.npz").exists()
+    # Baseline weights strictly unmodified
+    assert all(np.array_equal(a, b) for a, b in zip(w_before, dnn.weights))

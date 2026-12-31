@@ -1,7 +1,7 @@
 {
   "status": "blocked_pending_permission_and_key",
   "reason": "BLOCKED: YOUTUBE_API_KEY is not configured in environment or local .env.",
-  "checked_at_utc": "2026-12-26T17:05:08.532323+00:00",
+  "checked_at_utc": "2026-12-31T11:11:33.526049+00:00",
   "comments_retrieved": 0,
   "comments_retained": 0
 }

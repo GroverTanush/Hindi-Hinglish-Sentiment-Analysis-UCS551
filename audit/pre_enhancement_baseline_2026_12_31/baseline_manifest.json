@@ -1,0 +1,218 @@
+{
+  "created_at_utc": "2026-12-31T11:09:06.726587+00:00",
+  "git_branch": "feat/ucs551-task1-2-3-data-pipeline",
+  "git_head": "0ff5d0a7c7d6483453005e78130470a668c6c857",
+  "file_count": 42,
+  "files": [
+    {
+      "path": "models/combined_best_dnn.json",
+      "size_bytes": 3237,
+      "sha256": "a34b9a12b5e6898695eed0d8374bb960a6151b02718ade59881f57592b263964"
+    },
+    {
+      "path": "models/combined_best_dnn.npz",
+      "size_bytes": 311703,
+      "sha256": "6e86db9acba0e62059238c50f02f97024920c5d486c761a7767793d2ebdb4277"
+    },
+    {
+      "path": "models/combined_pipeline_logistic_regression.joblib",
+      "size_bytes": 973853,
+      "sha256": "f5854424180e37bae8d15f22192a08861fa3e64aebd6b408ed789f923a4474e7"
+    },
+    {
+      "path": "models/combined_pipeline_svm.joblib",
+      "size_bytes": 1695858,
+      "sha256": "c1843798a2be78eae7d53809e9175078ff92d4592302e63f1dea761fb61cbf48"
+    },
+    {
+      "path": "models/combined_svd_scaler_250.joblib",
+      "size_bytes": 30013106,
+      "sha256": "8c905f82e2cbda35fa8745acd45c0dd0e2457c59caaceaeabd2fb0c10286d3ae"
+    },
+    {
+      "path": "models/combined_tfidf_vectorizer.joblib",
+      "size_bytes": 613028,
+      "sha256": "d3e5e5addee47386ebb87d3521e7d450883ece36ded60f68f685d4b79aca2345"
+    },
+    {
+      "path": "models/yt_best_dnn.json",
+      "size_bytes": 2755,
+      "sha256": "8ea2349090384403decf5d6adf4b0696ac6bdaa256bc1ca894456348a4335ec8"
+    },
+    {
+      "path": "models/yt_best_dnn.npz",
+      "size_bytes": 312211,
+      "sha256": "6f56dca6e02d0577e03d004b67aee84b1dd9d82b7b114efae8e61f6500f4eecf"
+    },
+    {
+      "path": "models/yt_pipeline_complement_nb.joblib",
+      "size_bytes": 1032589,
+      "sha256": "57f3df80a05a9d9b521527f1596957e96a5736423248998f98084aedfcb655f3"
+    },
+    {
+      "path": "models/yt_pipeline_decision_tree.joblib",
+      "size_bytes": 545583,
+      "sha256": "6a8d2e8f19853ed220ae358d0d48c3bddcb475abe26ea19df83e84505b02244f"
+    },
+    {
+      "path": "models/yt_pipeline_knn.joblib",
+      "size_bytes": 3310362,
+      "sha256": "d958f5881bce90f341a28999d5986a20a93abef7a40167d737c4ce1c6c898da4"
+    },
+    {
+      "path": "models/yt_pipeline_logistic_regression.joblib",
+      "size_bytes": 671197,
+      "sha256": "220b0796ec791fcb6ce1cb91297c56f16cd863d909225d1368fe79b4768d7963"
+    },
+    {
+      "path": "models/yt_pipeline_naive_bayes.joblib",
+      "size_bytes": 942157,
+      "sha256": "12f8c2e373ff715b0600ee4ae78fa3c7dc7e966aae3126286825f73e187c2a04"
+    },
+    {
+      "path": "models/yt_pipeline_random_forest.joblib",
+      "size_bytes": 42079382,
+      "sha256": "e9444bfc1cca4479bfdebe6c8f4915e172f81f6d1ac726a55e04c20f15717bfc"
+    },
+    {
+      "path": "models/yt_pipeline_svm.joblib",
+      "size_bytes": 1215314,
+      "sha256": "6609b367804a309b05a7784d7c79147c06b2ed0ab2a2c8e1b159810b800c44dc"
+    },
+    {
+      "path": "models/yt_svd_scaler_250.joblib",
+      "size_bytes": 22601106,
+      "sha256": "1e30c3f55c41048d00f369b855195541c6058f6931b43672630fb9daa7e5288b"
+    },
+    {
+      "path": "models/yt_tfidf_vectorizer.joblib",
+      "size_bytes": 399319,
+      "sha256": "76e37caa06597dd53b9aee51bc51b1644312939ed49e02cd62d18901c3f84c5d"
+    },
+    {
+      "path": "results/metrics/additional_research_results.json",
+      "size_bytes": 2026,
+      "sha256": "2366bfd61ea81bf237f396d3d31d3b64f863394a87277131b828b6b4e34c30bd"
+    },
+    {
+      "path": "results/metrics/dnn_best_hyperparams.json",
+      "size_bytes": 618,
+      "sha256": "2c4cf23d8d8307d3451fc808d80c2814670252bf51a86d1310b863349686d8aa"
+    },
+    {
+      "path": "results/metrics/eda_summary.json",
+      "size_bytes": 1290,
+      "sha256": "5976cf3726d793418441502f283b8aecba5bc10820710bf80a6bb8a1240009ba"
+    },
+    {
+      "path": "results/metrics/gradient_check_results.json",
+      "size_bytes": 7031,
+      "sha256": "17cbaade165b831404e6d6ed46786fbc6c3a080f868997925ec7ae04f1ce3ba3"
+    },
+    {
+      "path": "results/metrics/master_model_metrics_youtube.json",
+      "size_bytes": 17409,
+      "sha256": "3a65eac4fe00bb20c43ed3419d45632ad39d741e32376eebf8af0a1afa50586c"
+    },
+    {
+      "path": "results/metrics/run_metadata.json",
+      "size_bytes": 718,
+      "sha256": "847e3c738ae7d33b93a2dc79d9f4c0ec2053c9410b6ea1bb71c0919cc79447b1"
+    },
+    {
+      "path": "results/metrics/task3_diagnostics.json",
+      "size_bytes": 1513,
+      "sha256": "c09722dde56728d0acd2d233cd4482cbc12ae03529da61c65c30278bcd29af91"
+    },
+    {
+      "path": "results/tables/activation_comparison.csv",
+      "size_bytes": 232,
+      "sha256": "8374b729151441212d8b3491e8d29043ade51106c85e342d3cdb0a275903f6e7"
+    },
+    {
+      "path": "results/tables/batch_size_sweep.csv",
+      "size_bytes": 214,
+      "sha256": "637efcda02257712a8d96673d2f61b71d94adde52ea9333823a613c797f27133"
+    },
+    {
+      "path": "results/tables/cross_domain_generalization.csv",
+      "size_bytes": 561,
+      "sha256": "7c2287f2c17b9454895b5d18e50e3ddd69bd5e9eae57b3665d8136f9d68954c4"
+    },
+    {
+      "path": "results/tables/dnn_hyperparameter_search.csv",
+      "size_bytes": 3240,
+      "sha256": "d802f80fe036186ec9fab9f081575dc76cffb31cc21b843e84cb89b614679212"
+    },
+    {
+      "path": "results/tables/dnn_random_search_results.csv",
+      "size_bytes": 3240,
+      "sha256": "d802f80fe036186ec9fab9f081575dc76cffb31cc21b843e84cb89b614679212"
+    },
+    {
+      "path": "results/tables/feature_extraction_ablation.csv",
+      "size_bytes": 742,
+      "sha256": "53525c1189a9a6c6e805f99be09369a74382696b3f74c50b4ad57e02479df699"
+    },
+    {
+      "path": "results/tables/initialization_comparison.csv",
+      "size_bytes": 177,
+      "sha256": "94777b1c213d3b0600f246a0590cfa6f7a3c2edb32a6663d82bb6ef222d8ad04"
+    },
+    {
+      "path": "results/tables/learning_rate_sweep.csv",
+      "size_bytes": 190,
+      "sha256": "502cb9d4a78aa43870efcec557268744562fcae6870c6c14090a6ca21a5e8996"
+    },
+    {
+      "path": "results/tables/master_model_comparison_youtube.csv",
+      "size_bytes": 1140,
+      "sha256": "0dfd2cca1519677c100d6f6d07e56bdd1faf155991be04dc0a200260cb1d2eee"
+    },
+    {
+      "path": "results/tables/optimizer_comparison.csv",
+      "size_bytes": 1292,
+      "sha256": "24971cbd7da283770c0bdb6e59b5351e24ca831e4e5aaa771ce7d48d8935f1a6"
+    },
+    {
+      "path": "results/tables/per_dataset_comparison.csv",
+      "size_bytes": 341,
+      "sha256": "d5f3b17166786d4c1efd72ef7f33a1a204cd8cf2e8134348c7cee46de650854e"
+    },
+    {
+      "path": "results/tables/preprocessing_ablation.csv",
+      "size_bytes": 367,
+      "sha256": "c2310d5b9df9912d1768b6bf15c66b6b293b2640f55563d34c33fd53196b14a2"
+    },
+    {
+      "path": "results/tables/regularization_ablation.csv",
+      "size_bytes": 395,
+      "sha256": "a4b1ee5347b25d9b30e958fdbbcea33a2fb75830521be1fde3bd364dee94db7f"
+    },
+    {
+      "path": "results/tables/regularization_sweeps.csv",
+      "size_bytes": 674,
+      "sha256": "b1531402051282c10e229012b665d22462ae8634ca48722b309a116359e1bae5"
+    },
+    {
+      "path": "results/tables/stopword_ablation_validation.csv",
+      "size_bytes": 273,
+      "sha256": "50209ea705e88d89f278b71024dfd8de5f1a21179e239c5d3f3243df9a57c84c"
+    },
+    {
+      "path": "results/tables/task3_feature_comparison.csv",
+      "size_bytes": 2378,
+      "sha256": "822669ff21541801225000e351afa36186fcdc5f8802237f22da924c737c13d1"
+    },
+    {
+      "path": "results/tables/top_emojis_youtube.csv",
+      "size_bytes": 659,
+      "sha256": "83b9cf8d35d1d6e98892810c8caba6d596e3e29d21542a3f285768693414be90"
+    },
+    {
+      "path": "results/tables/top_words_youtube_by_sentiment.csv",
+      "size_bytes": 1214,
+      "sha256": "b3ad919b80cde3691c81589168f823aab0efb194a71ab5de5ccb1f6945cf3da4"
+    }
+  ]
+}

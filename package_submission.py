@@ -105,6 +105,7 @@ def main() -> int:
         ".env.example",
         "pages/1_Annotation_Tool.py",
         "src/annotation.py",
+        "src/own_annotation_qc.py",
         "src/own_evaluation.py",
         "src/eda_pipeline.py",
         "src/task3_features.py",
