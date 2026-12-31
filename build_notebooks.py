@@ -24,18 +24,21 @@ def code(src: str):
     return nbf.v4.new_code_cell(src)
 
 
-SETUP = """import sys
+SETUP = """import sys, warnings
 from pathlib import Path
 import json
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
+warnings.filterwarnings('ignore', category=FutureWarning)
+warnings.filterwarnings('ignore', category=UserWarning)
+
 ROOT = Path.cwd().parent if Path.cwd().name == 'notebooks' else Path.cwd()
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 plt.rcParams['figure.dpi'] = 120
-print('Project root:', ROOT)
+print('Environment initialized.')
 """
 
 

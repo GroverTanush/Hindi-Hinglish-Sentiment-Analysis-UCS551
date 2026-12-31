@@ -69,7 +69,7 @@
     "sparsity_pct": 98.73,
     "memory_mb": 0.8179,
     "explained_var": NaN,
-    "train_sec": 0.0545,
+    "train_sec": 0.0548,
     "val_accuracy": 0.6863,
     "val_macro_f1": 0.6816,
     "val_weighted_f1": 0.6876,

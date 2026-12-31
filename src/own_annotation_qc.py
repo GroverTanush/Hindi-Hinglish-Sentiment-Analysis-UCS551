@@ -136,7 +136,9 @@ def run_annotation_quality_checks(
         low_conf = int(df["confidence"].astype(str).str.lower().eq("low").sum())
 
     kappa_val = None
+    kappa_3class = None
     disagreements = 0
+    disagreements_3class = 0
     if second_label_col and second_label_col in df.columns:
         l2 = df[second_label_col].fillna("").astype(str).str.strip()
         paired = labels.isin(allowed) & l2.isin(allowed)
@@ -144,6 +146,14 @@ def run_annotation_quality_checks(
         if int(paired.sum()) > 0:
             kappa_val = round(
                 cohens_kappa(labels[paired].tolist(), l2[paired].tolist(), categories=ALLOWED_4_LABELS),
+                4,
+            )
+        sent3 = ("Negative", "Neutral", "Positive")
+        paired3 = labels.isin(sent3) & l2.isin(sent3)
+        disagreements_3class = int((paired3 & (labels != l2)).sum())
+        if int(paired3.sum()) > 0:
+            kappa_3class = round(
+                cohens_kappa(labels[paired3].tolist(), l2[paired3].tolist(), categories=sent3),
                 4,
             )
 
@@ -161,7 +171,10 @@ def run_annotation_quality_checks(
         "excluded_count": int((labels == "Exclude").sum()),
         "low_confidence_count": low_conf,
         "disagreements_count": disagreements,
+        "disagreements_3class_count": disagreements_3class,
         "cohens_kappa": kappa_val,
+        "cohens_kappa_4class": kappa_val,
+        "cohens_kappa_3class_sentiment_only": kappa_3class,
         "kappa_metric_type": (
             "inter_annotator_agreement" if mode == "human" else "ai_to_ai_consistency"
         ),

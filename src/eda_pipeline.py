@@ -247,7 +247,8 @@ def run_eda_suite() -> dict[str, Any]:
     ax.bar_label(bars, fmt="%d", padding=2)
     ax.set_title("Language Distribution Across Unified Core Dataset", fontweight="bold")
     ax.set_ylabel("Samples")
-    ax.set_xticklabels(ax.get_xticklabels(), rotation=12, ha="right")
+    ax.set_xticks(range(len(lc)))
+    ax.set_xticklabels(lc.index, rotation=12, ha="right")
     _save(fig, "eda_07_language_distribution.png")
 
     # 8. Script distribution
@@ -275,6 +276,7 @@ def run_eda_suite() -> dict[str, Any]:
     em_df.plot(kind="bar", stacked=True, color=PALETTE, ax=ax)
     ax.set_title("Top 12 Emojis in YouTube Hinglish Comments (by Sentiment)", fontweight="bold")
     ax.set_ylabel("Occurrences")
+    ax.set_xticks(range(len(em_df.index)))
     ax.set_xticklabels([f"U+{ord(e[0]):X}" for e in em_df.index], rotation=25, ha="right")
     _save(fig, "eda_09_emoji_distribution.png")
 
@@ -285,7 +287,8 @@ def run_eda_suite() -> dict[str, Any]:
     ax.bar_label(bars, fmt="%d", padding=2)
     ax.set_title("Dataset-Wise Clean Sample Distribution (Unified Core)", fontweight="bold")
     ax.set_ylabel("Usable Clean Samples")
-    ax.set_xticklabels(ax.get_xticklabels(), rotation=15, ha="right")
+    ax.set_xticks(range(len(dc)))
+    ax.set_xticklabels(dc.index, rotation=15, ha="right")
     _save(fig, "eda_10_dataset_sample_distribution.png")
 
     # Summary table
@@ -364,7 +367,7 @@ def run_eda_suite() -> dict[str, Any]:
         md_lines.append(f"- `{p}`")
     (EDA_DIR / "data_cleaning_report.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
 
-    print(f"Generated {len(cleaning_report['plots_generated'])} EDA plots + summary + cleaning report in {EDA_DIR}")
+    print(f"Generated {len(cleaning_report['plots_generated'])} EDA plots + summary + cleaning report in results/eda")
     print("\n3-Way Stopword Ablation (VALIDATION split):")
     print(sw_df.to_string(index=False))
     return cleaning_report
