@@ -67,8 +67,8 @@ python -m venv .venv
 
 ## Own YouTube Data API v3 Collection & Annotation Workflow
 
-- Compliant collector: `data_collection/collect_youtube_comments.py` (official `commentThreads.list`, permission/key gate, PII masking, Hindi/Hinglish filter, disjoint video-group Part A ~200 / Part B ~100 queue).
+- Compliant collector: `data_collection/collect_youtube_comments.py` (official `commentThreads.list`, permission/key + external-AI gates, PII masking, Hindi/Hinglish filter, disjoint 70/30 video-group queue up to 500 comments).
 - 30-day retention tool: `data_collection/refresh_or_delete_api_data.py` (dry-run, delete-expired, purge-all-private).
-- Blind annotation tool: `pages/1_Annotation_Tool.py` (supports both public Zenodo `2841848` 100-row 3-class queue and private own-collection 300-row 4-class queue incl. `Exclude`, independent 100-row overlap Cohen's Kappa, strict Mode A vs Mode B separation).
-- Part A/B evaluation framework: `src/own_evaluation.py` (artifact hashing, frozen hyperparameter retraining, aggregate-only error categories, honest Mode B AI-agreement framing).
-- **Status:** Infrastructure implemented & mocked-tested; **live API collection pending** `YOUTUBE_API_KEY`, policy approval, and annotation mode choice. Restricted API comment text and `.env` are gitignored and excluded from the ZIP.
+- Blind annotation tool & QC: `pages/1_Annotation_Tool.py` + `src/own_annotation_qc.py` (500-row 4-class queue incl. `Exclude`, `low_confidence`, 100-row overlap Cohen's Kappa, optional Mode B two-pass AI + Third Review adjudication, 10-point QC, 50-sample blinded review).
+- Part A/B evaluation framework: `src/own_evaluation.py` (artifact hashing, frozen hyperparameter retraining for BOTH ML pipelines and pure-NumPy `ScratchDNN`, aggregate-only error categories, honest Mode B AI-agreement framing).
+- **Status:** Infrastructure implemented & mocked-tested; **Mode A selected (primary human annotator: Tanush / `H1`)**; **live API collection pending** `YOUTUBE_API_KEY` & policy approval. Restricted API comment text and `.env` are gitignored and excluded from the ZIP.

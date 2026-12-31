@@ -395,6 +395,15 @@ This remediated project delivers a mathematically verified, pure-NumPy Deep Neur
 ## 29. References
 
 See `reports/references.md`.
+
+## 30. Own YouTube Data API v3 Workflow, Annotation Mode & AI-Use Declaration
+
+- **Project Authors:** Tanush Grover (`1024030666`), Krish Agrawal (`1024031155`) | **Group:** `3C51 (COE)`.
+- **Annotation Mode Selected:** **Mode A — Human annotation** (primary human annotator: Tanush / anonymized code `H1`, blind mode; optional 2nd independent human annotator pending confirmation).
+- **Live Collection & Annotation Status:** `0` API comments collected, `0/500` labelled — gated pending `YOUTUBE_API_KEY` and explicit YouTube Derived Metrics & Data Storage policy approval.
+- **Two-Pass AI Fallback (`src/own_annotation_qc.py`):** Implemented strictly as an optional workflow with Pass 1, Pass 2 (fresh shuffled context), Third Review adjudication, 10-point annotation quality checks, 50-sample blinded quality review, and AI-to-AI consistency terminology. **Zero AI labels have been placed in human annotator columns.**
+- **Video-Group Split & Before-and-After Evaluation (`src/own_evaluation.py`):** Targets ~70% Part A (training video groups) / ~30% Part B (disjoint held-out video groups); supports baseline vs retrained comparison for both Scikit-learn pipelines and the pure-NumPy `ScratchDNN` without overwriting baseline artifacts.
+- **Transparent AI-Use Declaration:** AI-assisted engineering tools were used during software scaffolding, documentation organization, and debugging. No AI tool fabricated dataset records, human annotations, metrics, or experimental outputs. Whenever AI annotation is discussed or optionally invoked (`Mode B`), it carries the explicit statement: *"No human ground truth was established for these AI-annotated comments. Results against these labels measure model agreement with AI annotations, not verified human sentiment accuracy."*
 """
     (REPORTS / "final_report.md").write_text(md_text, encoding="utf-8")
     print("Wrote dynamic reports/final_report.md")
@@ -517,7 +526,17 @@ See `reports/references.md`.
 
     add_section("25–29. Discussion, Limitations, Conclusion & References", (
         "All results derive from verified execution outputs. Small differences on n=476 are not tested for statistical significance. "
-        "No Phase 6 own-YouTube collection was performed without approval. See reports/references.md for full citations."
+        "See reports/references.md for full citations."
+    ))
+
+    add_section("30. Own YouTube Data API v3 Workflow, Annotation Mode & AI-Use Declaration", (
+        "Project Authors: Tanush Grover (1024030666), Krish Agrawal (1024031155) | Group: 3C51 (COE). "
+        "Annotation Mode Selected: Mode A — Human annotation (primary human annotator: Tanush / H1, blind mode; optional 2nd independent human annotator pending). "
+        "Live YouTube API v3 collection status: 0 comments collected, 0/500 labelled — gated pending YOUTUBE_API_KEY and explicit Derived Metrics policy approval. "
+        "Video-group disjoint splitting targets ~70% Part A (training) / ~30% Part B (held-out), supporting both Scikit-learn pipelines and ScratchDNN baseline-vs-retrained evaluation without overwriting baseline artifacts. "
+        "Quality checks (src/own_annotation_qc.py) cover allowed/missing/invalid labels, exact/normalized duplicates, inconsistent repeated texts, low-confidence flags, 50-sample blinded review, and optional Mode B two-pass AI consistency with Third Review adjudication. "
+        "Transparent AI-Use Declaration: AI-assisted engineering tools supported software scaffolding, documentation, and testing; zero dataset records, human annotations, metrics, or experimental results were fabricated. "
+        "No human ground truth exists for any AI-generated label; AI labels never enter human annotator fields."
     ))
 
     docx_path = REPORTS / "final_report.docx"

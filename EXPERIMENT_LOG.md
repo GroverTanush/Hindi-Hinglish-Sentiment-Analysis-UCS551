@@ -53,4 +53,12 @@
 - Implemented `src/own_evaluation.py` (baseline SHA-256 snapshotting, frozen hyperparameter retraining on `orig_train + Part A`, disjoint Part B eval, aggregate-only error categories, honest Mode B AI-agreement labeling).
 - Created `data/own_collection/{collection_methodology,annotation_guidelines,annotation_status,data_retention}.md`, `dataset_manifest.csv`, and `video_selection_template.json`.
 - Added `tests/test_own_collection.py` (7 mocked unit tests — zero API quota used).
-- **Live collection status:** `0` comments collected, `0/300` labelled — pending `YOUTUBE_API_KEY`, explicit Derived Metrics policy approval, and Mode A/B choice.
+- **Live collection status:** `0` comments collected, `0/500` labelled — pending `YOUTUBE_API_KEY` and explicit Derived Metrics policy approval (Mode A selected: Tanush / `H1`).
+
+## Final Enhancement Pass: 500-Row 70/30 Split, Two-Pass AI QC & DNN Retraining (`feat/ucs551-task1-2-3-data-pipeline`, 2026-12-31)
+
+- Preserved baseline snapshot in `audit/pre_enhancement_baseline_2026_12_31/baseline_manifest.json` (42 files hashed at commit `0ff5d0a`).
+- Updated `data_collection/collect_youtube_comments.py` with `check_external_ai_processing_gate()`, default 500-comment queue (`annotation_queue_500.csv`), 70/30 video-group disjoint split, and explicit `spam`/`empty`/`missing_data` counters.
+- Added `src/own_annotation_qc.py` (Mode B two-pass AI + Third Review adjudication, AI-to-AI consistency disclosure, 10-point annotation quality checks, 50-sample blinded quality review).
+- Extended `src/own_evaluation.py` with `run_before_after_dnn_eval()` (pure-NumPy `ScratchDNN` baseline vs retrained without overwriting baselines) and `domain_specific_vocabulary` error counting.
+- Enhanced `data/own_collection/annotation_guidelines.md` with 9 illustrative edge-case examples and updated `generate_reports.py` with matching Section 30 + Transparent AI-Use Declaration in both `.md` and `.docx`.
